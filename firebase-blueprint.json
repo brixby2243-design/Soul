@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "PlayerSave",
+      "description": "Cloud save progress for a player in Ashlit Bridge, stored strictly under the authenticated owner UID.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name shown in the player status menu."
+        },
+        "souls": {
+          "type": "number",
+          "description": "Currently held Souls currency."
+        },
+        "level": {
+          "type": "number",
+          "description": "Current character level."
+        },
+        "vigor": {
+          "type": "number",
+          "description": "Vigor stat controlling maximum HP."
+        },
+        "endurance": {
+          "type": "number",
+          "description": "Endurance stat controlling maximum Stamina."
+        },
+        "strength": {
+          "type": "number",
+          "description": "Strength stat controlling weapon and riposte damage."
+        },
+        "mind": {
+          "type": "number",
+          "description": "Mind stat controlling maximum Mana/Focus and spell damage."
+        },
+        "estusCount": {
+          "type": "number",
+          "description": "Remaining Estus flask charges."
+        },
+        "estusMax": {
+          "type": "number",
+          "description": "Maximum Estus flask charges (3 to 10)."
+        },
+        "estusLevel": {
+          "type": "number",
+          "description": "Estus reinforcement level (0 to 5)."
+        },
+        "attunedSpell": {
+          "type": "string",
+          "enum": ["cinder_bolt", "ashen_ward", "ember_wave"],
+          "description": "Currently attuned spell."
+        },
+        "bonfireId": {
+          "type": "string",
+          "enum": ["bridge_overlook", "arbiters_gate"],
+          "description": "Last rested or lit bonfire ID."
+        },
+        "litBonfires": {
+          "type": "array",
+          "description": "Bounded list of lit bonfire IDs (max 10)."
+        },
+        "shortcutUnlocked": {
+          "type": "boolean",
+          "description": "Whether the iron portcullis shortcut gate has been unlocked."
+        },
+        "bossDefeated": {
+          "type": "boolean",
+          "description": "Whether The Cinder Arbiter has been defeated."
+        },
+        "soulCacheClaimed": {
+          "type": "boolean",
+          "description": "Whether the Estus/Soul cache pickup on the bridge was collected."
+        },
+        "hasDroppedSouls": {
+          "type": "boolean",
+          "description": "Whether a bloodstain with dropped Souls is currently active."
+        },
+        "droppedSoulsAmount": {
+          "type": "number",
+          "description": "Number of Souls stored inside the active bloodstain."
+        },
+        "droppedSoulsX": {
+          "type": "number",
+          "description": "World X coordinate of the active bloodstain."
+        },
+        "droppedSoulsY": {
+          "type": "number",
+          "description": "World Y coordinate of the active bloodstain."
+        },
+        "deaths": {
+          "type": "number",
+          "description": "Total number of deaths recorded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the save document was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the save document was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "souls",
+        "level",
+        "vigor",
+        "endurance",
+        "strength",
+        "mind",
+        "estusCount",
+        "estusMax",
+        "estusLevel",
+        "attunedSpell",
+        "bonfireId",
+        "litBonfires",
+        "shortcutUnlocked",
+        "bossDefeated",
+        "soulCacheClaimed",
+        "hasDroppedSouls",
+        "droppedSoulsAmount",
+        "droppedSoulsX",
+        "droppedSoulsY",
+        "deaths",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerSave"
+      },
+      "description": "Private save file for each authenticated player, keyed strictly by Firebase Auth UID."
+    }
+  }
+}

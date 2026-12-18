@@ -1,0 +1,6 @@
+{
+  "name": "Ashlit Bridge",
+  "description": "A 2D mobile landscape Souls-like action RPG set across the Ashlit Gothic Bridge. Master parrying, blocking, dodge rolls, spells, bonfires, and boss stagger mechanics against The Cinder Arbiter with Google cloud saves.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

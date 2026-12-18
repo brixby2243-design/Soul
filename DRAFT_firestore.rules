@@ -1,0 +1,185 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAllowedBonfire(id) {
+      return id in ['bridge_overlook', 'arbiters_gate'];
+    }
+
+    function isAllowedSpell(spell) {
+      return spell in ['cinder_bolt', 'ashen_ward', 'ember_wave'];
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidPlayerSave(data, userId) {
+      return data.keys().hasAll([
+        'userId',
+        'displayName',
+        'souls',
+        'level',
+        'vigor',
+        'endurance',
+        'strength',
+        'mind',
+        'estusCount',
+        'estusMax',
+        'estusLevel',
+        'attunedSpell',
+        'bonfireId',
+        'litBonfires',
+        'shortcutUnlocked',
+        'bossDefeated',
+        'soulCacheClaimed',
+        'hasDroppedSouls',
+        'droppedSoulsAmount',
+        'droppedSoulsX',
+        'droppedSoulsY',
+        'deaths',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'userId',
+        'displayName',
+        'souls',
+        'level',
+        'vigor',
+        'endurance',
+        'strength',
+        'mind',
+        'estusCount',
+        'estusMax',
+        'estusLevel',
+        'attunedSpell',
+        'bonfireId',
+        'litBonfires',
+        'shortcutUnlocked',
+        'bossDefeated',
+        'soulCacheClaimed',
+        'hasDroppedSouls',
+        'droppedSoulsAmount',
+        'droppedSoulsX',
+        'droppedSoulsY',
+        'deaths',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.userId is string
+      && data.userId == userId
+      && data.userId == request.auth.uid
+      && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 60
+      && isNumberInRange(data.souls, 0, 99999999)
+      && isNumberInRange(data.level, 1, 999)
+      && isNumberInRange(data.vigor, 1, 99)
+      && isNumberInRange(data.endurance, 1, 99)
+      && isNumberInRange(data.strength, 1, 99)
+      && isNumberInRange(data.mind, 1, 99)
+      && isNumberInRange(data.estusCount, 0, 10)
+      && isNumberInRange(data.estusMax, 3, 10)
+      && data.estusCount <= data.estusMax
+      && isNumberInRange(data.estusLevel, 0, 5)
+      && data.attunedSpell is string
+      && isAllowedSpell(data.attunedSpell)
+      && data.bonfireId is string
+      && isAllowedBonfire(data.bonfireId)
+      && data.litBonfires is list
+      && data.litBonfires.size() <= 10
+      && data.litBonfires.hasOnly(['bridge_overlook', 'arbiters_gate'])
+      && data.shortcutUnlocked is bool
+      && data.bossDefeated is bool
+      && data.soulCacheClaimed is bool
+      && data.hasDroppedSouls is bool
+      && isNumberInRange(data.droppedSoulsAmount, 0, 99999999)
+      && isNumberInRange(data.droppedSoulsX, 0, 20000)
+      && isNumberInRange(data.droppedSoulsY, -2000, 4000)
+      && isNumberInRange(data.deaths, 0, 99999)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /players/{userId} {
+      // Owner-only single document read; blanket listing is strictly forbidden
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      // Create: verified owner, strict schema, server timestamps
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerSave(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Update: action-based strict allowlist, immutable identity & createdAt, server updatedAt
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerSave(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'souls',
+          'level',
+          'vigor',
+          'endurance',
+          'strength',
+          'mind',
+          'estusCount',
+          'estusMax',
+          'estusLevel',
+          'attunedSpell',
+          'bonfireId',
+          'litBonfires',
+          'shortcutUnlocked',
+          'bossDefeated',
+          'soulCacheClaimed',
+          'hasDroppedSouls',
+          'droppedSoulsAmount',
+          'droppedSoulsX',
+          'droppedSoulsY',
+          'deaths',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}
