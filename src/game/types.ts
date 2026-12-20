@@ -1,4 +1,4 @@
-export type BonfireId = 'bridge_overlook' | 'arbiters_gate';
+export type BonfireId = 'bridge_overlook' | 'crossroads_chapel' | 'arbiters_gate';
 
 export type SpellId = 'cinder_bolt' | 'ashen_ward' | 'ember_wave';
 
@@ -8,6 +8,7 @@ export type InteractTargetKind =
   | 'BONFIRE_LIGHT'
   | 'BONFIRE_REST'
   | 'LEVER'
+  | 'LOWER_LEVER'
   | 'FOG_GATE'
   | 'BLOODSTAIN'
   | 'SOUL_CACHE';
@@ -22,21 +23,21 @@ export interface SpellDefinition {
 export const SPELL_DEFS: Record<SpellId, SpellDefinition> = {
   cinder_bolt: {
     id: 'cinder_bolt',
-    name: 'Cinder Bolt',
+    name: 'Пепельный болт',
     manaCost: 24,
-    summary: 'Hurls a piercing lance of forged ember across the bridge.',
+    summary: 'Запускает пронзающее копьё раскалённого угля через весь мост.',
   },
   ashen_ward: {
     id: 'ashen_ward',
-    name: 'Ashen Ward',
+    name: 'Пепельный покров',
     manaCost: 30,
-    summary: 'Raises a spectral ash halo that absorbs the next incoming hit.',
+    summary: 'Окутывает ореолом пепла, полностью поглощая следующий удар и возвращая выносливость.',
   },
   ember_wave: {
     id: 'ember_wave',
-    name: 'Ember Wave',
+    name: 'Волна углей',
     manaCost: 36,
-    summary: 'Sends a rolling wave of fire forward that builds heavy stagger.',
+    summary: 'Выпускает катящуюся огненную волну, сильно заполняющую шкалу оглушения.',
   },
 };
 
@@ -52,19 +53,27 @@ export interface BonfireConfig {
 export const BONFIRES: BonfireConfig[] = [
   {
     id: 'bridge_overlook',
-    name: 'Bridge Overlook',
-    region: 'Ashlit Gothic Bridge',
-    x: 340,
+    name: 'У края моста',
+    region: 'Западный форпост',
+    x: 310,
     y: 440,
-    threatLevel: 'Low',
+    threatLevel: 'Низкая',
+  },
+  {
+    id: 'crossroads_chapel',
+    name: 'Часовня перекрёстка',
+    region: 'Расколотый акведук',
+    x: 3580,
+    y: 440,
+    threatLevel: 'Средняя',
   },
   {
     id: 'arbiters_gate',
-    name: "Arbiter's Gate",
-    region: 'Ruined Cathedral Approach',
-    x: 2980,
+    name: 'Врата Арбитра',
+    region: 'Преддверие собора',
+    x: 6560,
     y: 440,
-    threatLevel: 'High',
+    threatLevel: 'Высокая',
   },
 ];
 
@@ -161,12 +170,12 @@ export interface Platform {
   w: number;
   h: number;
   oneWay?: boolean;
-  style: 'bridge' | 'ledge' | 'balcony' | 'cathedral';
+  style: 'bridge' | 'ledge' | 'balcony' | 'cathedral' | 'crypt' | 'stair' | 'rampart' | 'arch';
 }
 
 export interface InputState {
-  moveX: number; // -1..1
-  moveY: number; // -1..1
+  moveX: number;
+  moveY: number;
   jumpHeld: boolean;
   shieldHeld: boolean;
 }
@@ -195,6 +204,20 @@ export interface Particle {
   maxLife: number;
   gravity: number;
   glow?: boolean;
+  kind?: 'spark' | 'smoke' | 'shard';
+  rot?: number;
+  vrot?: number;
+}
+
+export interface ShockwaveRing {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  color: string;
+  lineWidth: number;
+  life: number;
+  maxLife: number;
 }
 
 export interface SlashArc {
@@ -209,6 +232,7 @@ export interface SlashArc {
   width: number;
   life: number;
   maxLife: number;
+  kind?: 'light' | 'heavy' | 'parry' | 'boss' | 'riposte' | 'thrust';
 }
 
 export interface Projectile {
@@ -265,7 +289,25 @@ export interface EnemyEntity {
   state: EnemyState;
   stateTimer: number;
   attackCooldown: number;
-  attackKind: 'thrust' | 'shoot' | 'leap' | 'heavy_slash' | 'sweep_1' | 'sweep_2' | 'jump_slam' | 'ember_burst';
+  attackKind:
+    | 'thrust'
+    | 'cleave'
+    | 'sweep'
+    | 'guard'
+    | 'shoot'
+    | 'volley'
+    | 'retreat_shot'
+    | 'leap'
+    | 'pounce'
+    | 'frenzy'
+    | 'heavy_slash'
+    | 'delayed_slam'
+    | 'feint_lunge'
+    | 'spin_combo'
+    | 'sweep_1'
+    | 'sweep_2'
+    | 'jump_slam'
+    | 'ember_burst';
   parryableWindow: boolean;
   hitPlayerThisSwing: boolean;
   flashTimer: number;
@@ -273,6 +315,12 @@ export interface EnemyEntity {
   phase: 1 | 2;
   grounded: boolean;
   leapt?: boolean;
+  hurtTimer?: number;
+  hurtDir?: 1 | -1;
+  windupDuration?: number;
+  feintStage?: 0 | 1 | 2;
+  comboStep?: number;
+  guardTimer?: number;
   patrolMinX: number;
   patrolMaxX: number;
 }

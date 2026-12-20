@@ -35,6 +35,16 @@ import {
 } from './lib/firebase';
 
 const LOCAL_SAVE_KEY = 'ashlit_bridge_save_v1';
+const KEY_HINTS_STORAGE_KEY = 'ashlit_bridge_key_hints_v1';
+
+function readKeyHintsPref(): boolean {
+  try {
+    const raw = localStorage.getItem(KEY_HINTS_STORAGE_KEY);
+    return raw === null ? true : raw === '1';
+  } catch {
+    return true;
+  }
+}
 
 function readLocalSave(): PlayerSaveData {
   try {
@@ -76,7 +86,7 @@ const INITIAL_HUD: HudSnapshot = {
   interactPrompt: null,
   activeBanner: null,
   bossActive: false,
-  bossName: 'The Cinder Arbiter',
+  bossName: 'Арбитр Пепла',
   bossHp: 1150,
   bossMaxHp: 1150,
   bossHpGhost: 1150,
@@ -84,7 +94,7 @@ const INITIAL_HUD: HudSnapshot = {
   bossMaxStagger: 145,
   bossStaggered: false,
   bossPhase: 1,
-  regionName: 'Ashlit Gothic Bridge',
+  regionName: 'Пепельный готический мост',
   saveData: DEFAULT_SAVE_DATA,
   canFastTravel: false,
 };
@@ -101,6 +111,20 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [cloudStatus, setCloudStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [dismissRotate, setDismissRotate] = useState(false);
+  const [confirmTitleReset, setConfirmTitleReset] = useState(false);
+  const [showKeyHints, setShowKeyHints] = useState<boolean>(() => readKeyHintsPref());
+
+  const handleToggleKeyHints = useCallback(() => {
+    setShowKeyHints((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(KEY_HINTS_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
 
   const persistSave = useCallback((saveData: PlayerSaveData) => {
     const clean = sanitizeSaveData(saveData);
@@ -268,6 +292,21 @@ export default function App() {
     persistSave(engineRef.current.getSaveSnapshot());
   };
 
+  const handleResetGame = () => {
+    sound.unlock();
+    try {
+      localStorage.removeItem(LOCAL_SAVE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setConfirmTitleReset(false);
+    if (engineRef.current) {
+      engineRef.current.resetGameProgress();
+    } else {
+      persistSave({ ...DEFAULT_SAVE_DATA, litBonfires: [] });
+    }
+  };
+
   const handleToggleMute = () => {
     sound.unlock();
     setMuted(sound.toggleMute());
@@ -347,21 +386,21 @@ export default function App() {
               <div className="mt-0.5 flex items-center gap-3 text-xs font-semibold text-[#f1e6d2]">
                 <span className="flex items-center gap-1.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] tabular-nums">
                   <span className="inline-block h-2.5 w-2.5 rounded-full bg-gradient-to-br from-purple-200 to-purple-500 shadow-[0_0_8px_rgba(192,132,252,0.85)]" />
-                  {hud.souls.toLocaleString()}
+                  {hud.souls.toLocaleString('ru-RU')}
                 </span>
                 {hud.isBurned && (
                   <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase text-orange-300">
-                    <Flame className="h-3 w-3" /> Burned
+                    <Flame className="h-3 w-3" /> Огонь
                   </span>
                 )}
                 {hud.wardActive && (
                   <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase text-sky-200">
-                    <Shield className="h-3 w-3" /> Ward
+                    <Shield className="h-3 w-3" /> Покров
                   </span>
                 )}
                 {hud.staminaExhausted && (
                   <span className="text-[10px] font-bold tracking-wider uppercase text-slate-300">
-                    Exhausted
+                    Истощён
                   </span>
                 )}
               </div>
@@ -377,7 +416,7 @@ export default function App() {
                 </h2>
                 {hud.bossPhase === 2 && (
                   <span className="text-[10px] font-semibold tracking-wider uppercase text-amber-300">
-                    Phase II
+                    Фаза II
                   </span>
                 )}
               </div>
@@ -414,7 +453,7 @@ export default function App() {
               </div>
               {hud.bossStaggered && (
                 <span className="mt-0.5 font-display text-[11px] tracking-widest uppercase text-yellow-200 drop-shadow">
-                  Staggered · Attack for Crit
+                  Оглушён · Бей для КРИТА
                 </span>
               )}
             </div>
@@ -426,18 +465,23 @@ export default function App() {
               type="button"
               onClick={handleToggleMute}
               className="gothic-button flex h-10 w-10 items-center justify-center rounded-lg"
-              aria-label={muted ? 'Unmute Audio' : 'Mute Audio'}
+              aria-label={muted ? 'Включить звук' : 'Выключить звук'}
             >
               {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
             <button
               type="button"
               onClick={() => engineRef.current?.setScreen('INVENTORY')}
-              className="gothic-button flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-display"
-              aria-label="Open Inventory and Save Menu"
+              className="gothic-button relative flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-display"
+              aria-label="Открыть инвентарь и сохранения"
             >
               {user && <Cloud className="h-3.5 w-3.5 text-amber-300" />}
               <Menu className="h-4 w-4" />
+              {showKeyHints && (
+                <span className="pointer-events-none rounded border border-[#c2ac82]/55 bg-[#0c0d13]/90 px-1 py-[1px] font-mono text-[8.5px] font-semibold leading-none text-[#f2e5cb]">
+                  Esc
+                </span>
+              )}
             </button>
           </div>
 
@@ -461,6 +505,7 @@ export default function App() {
             parryReadyHint={hud.parryReadyHint}
             riposteAvailable={hud.riposteAvailable}
             interactPrompt={hud.interactPrompt}
+            showKeyHints={showKeyHints}
           />
         </>
       )}
@@ -489,21 +534,57 @@ export default function App() {
       {screen === 'TITLE' && (
         <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-gradient-to-b from-black/45 via-black/25 to-black/72 px-6 text-center">
           <p className="text-xs font-display tracking-[0.28em] uppercase text-amber-300/90">
-            Ashlit Gothic Bridge
+            Пепельный готический мост
           </p>
           <h1 className="mt-2 font-display text-4xl sm:text-6xl font-semibold tracking-[0.14em] text-[#f5ead4] drop-shadow-[0_6px_28px_rgba(0,0,0,0.95)]">
-            ASHLIT BRIDGE
+            ПЕПЕЛЬНЫЙ МОСТ
           </h1>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => engineRef.current?.startGame()}
-              className="gothic-button-amber rounded-md px-8 py-3 font-display text-sm tracking-[0.16em] uppercase shadow-xl"
+              className="gothic-button-amber rounded-md px-8 py-3 font-display text-sm tracking-[0.16em] uppercase shadow-xl whitespace-nowrap"
             >
-              {hud.saveData.litBonfires.length > 0 || hud.saveData.souls > 0
-                ? 'Continue'
-                : 'Begin Journey'}
+              {hud.saveData.litBonfires.length > 0 ||
+              hud.saveData.souls > 0 ||
+              hud.saveData.deaths > 0 ||
+              hud.saveData.bossDefeated ||
+              hud.saveData.shortcutUnlocked
+                ? 'Продолжить'
+                : 'Начать путь'}
             </button>
+            {(hud.saveData.litBonfires.length > 0 ||
+              hud.saveData.souls > 0 ||
+              hud.saveData.deaths > 0 ||
+              hud.saveData.bossDefeated ||
+              hud.saveData.shortcutUnlocked) &&
+              (confirmTitleReset ? (
+                <div className="flex items-center gap-2 rounded-md border border-red-800/60 bg-[#1a0f12]/90 px-3 py-2">
+                  <span className="text-xs text-red-200 whitespace-nowrap">Точно сбросить?</span>
+                  <button
+                    type="button"
+                    onClick={handleResetGame}
+                    className="rounded border border-red-500/70 bg-red-950/90 px-3 py-1.5 text-xs font-medium text-red-100 hover:bg-red-900/90 whitespace-nowrap"
+                  >
+                    Да, заново
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmTitleReset(false)}
+                    className="gothic-button rounded px-3 py-1.5 text-xs whitespace-nowrap"
+                  >
+                    Отмена
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmTitleReset(true)}
+                  className="gothic-button rounded-md px-5 py-3 text-xs font-display tracking-wider uppercase whitespace-nowrap"
+                >
+                  Начать заново
+                </button>
+              ))}
             {user ? (
               <div className="flex items-center gap-2 rounded-md border border-[#9a8e78]/40 bg-[#14161e]/85 px-4 py-2.5 text-xs text-[#e5dccb]">
                 <Cloud className="h-4 w-4 text-amber-300" />
@@ -513,15 +594,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleSignIn}
-                className="gothic-button flex items-center gap-2 rounded-md px-5 py-3 text-xs font-display tracking-wider uppercase"
+                className="gothic-button flex items-center gap-2 rounded-md px-5 py-3 text-xs font-display tracking-wider uppercase whitespace-nowrap"
               >
                 <LogIn className="h-4 w-4" />
-                <span>Sign in with Google</span>
+                <span>Войти через Google</span>
               </button>
             )}
           </div>
           <p className="mt-6 text-[11px] tracking-wide text-[#c8bfaf]/85">
-            Tap Shield to Parry · Hold to Block · Defeat The Cinder Arbiter
+            Тап щита — парирование · Удержание — блок · Сразите Арбитра Пепла
           </p>
         </div>
       )}
@@ -531,20 +612,20 @@ export default function App() {
         <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-black/78 px-6 text-center backdrop-blur-[2px]">
           <div className="w-full max-w-2xl border-y border-red-900/50 bg-gradient-to-r from-transparent via-black/90 to-transparent py-8">
             <h2 className="font-display text-5xl sm:text-6xl font-semibold tracking-[0.22em] text-[#b92727] drop-shadow-[0_0_24px_rgba(185,39,39,0.55)]">
-              YOU DIED
+              ВЫ ПОГИБЛИ
             </h2>
             {hud.saveData.hasDroppedSouls && (
               <p className="mt-3 text-xs text-[#d6c9b8]">
-                {hud.saveData.droppedSoulsAmount.toLocaleString()} Souls remain where you fell
+                {hud.saveData.droppedSoulsAmount.toLocaleString('ru-RU')} душ остались на месте гибели
               </p>
             )}
           </div>
           <button
             type="button"
             onClick={() => engineRef.current?.respawnAfterDeath()}
-            className="gothic-button mt-8 rounded-md px-8 py-3 font-display text-sm tracking-[0.16em] uppercase"
+            className="gothic-button mt-8 rounded-md px-8 py-3 font-display text-sm tracking-[0.16em] uppercase whitespace-nowrap"
           >
-            Rise at Bonfire
+            Восстать у костра
           </button>
         </div>
       )}
@@ -555,32 +636,32 @@ export default function App() {
           <div className="gothic-panel flex max-w-md flex-col items-center rounded-xl px-8 py-7">
             <Flame className="h-9 w-9 text-amber-300" />
             <h2 className="mt-3 font-display text-2xl sm:text-3xl tracking-[0.14em] text-amber-200">
-              Arbiter Vanquished
+              Арбитр повержен
             </h2>
             <p className="mt-2 font-lore text-base text-[#d2c7b4]">
-              The eclipsed bridge grows quiet. Sunken Catacombs and the inner keep lie beyond the ash.
+              Мост под затмением стих. Затопленные катакомбы и внутренняя цитадель ждут за завесой пепла.
             </p>
             <div className="mt-4 flex gap-4 text-xs text-[#b5aa98] tabular-nums">
-              <span>Level {hud.saveData.level}</span>
+              <span>Уровень {hud.saveData.level}</span>
               <span>·</span>
-              <span>Deaths {hud.saveData.deaths}</span>
+              <span>Смерти {hud.saveData.deaths}</span>
               <span>·</span>
-              <span>Souls {hud.saveData.souls.toLocaleString()}</span>
+              <span>Души {hud.saveData.souls.toLocaleString('ru-RU')}</span>
             </div>
             <div className="mt-6 flex w-full gap-3">
               <button
                 type="button"
                 onClick={() => engineRef.current?.setScreen('PLAYING')}
-                className="gothic-button flex-1 rounded-md py-2.5 font-display text-xs tracking-wider uppercase"
+                className="gothic-button flex-1 rounded-md py-2.5 font-display text-xs tracking-wider uppercase whitespace-nowrap"
               >
-                Explore
+                Исследовать
               </button>
               <button
                 type="button"
                 onClick={() => engineRef.current?.triggerNgPlusBossReset()}
-                className="gothic-button-amber flex-1 rounded-md py-2.5 font-display text-xs tracking-wider uppercase"
+                className="gothic-button-amber flex-1 rounded-md py-2.5 font-display text-xs tracking-wider uppercase whitespace-nowrap"
               >
-                Fight Again
+                Сразиться вновь
               </button>
             </div>
           </div>
@@ -608,7 +689,10 @@ export default function App() {
           onSignIn={handleSignIn}
           onSignOut={handleSignOut}
           onManualSave={handleManualSave}
+          onResetGame={handleResetGame}
           onClose={() => engineRef.current?.setScreen('PLAYING')}
+          showKeyHints={showKeyHints}
+          onToggleKeyHints={handleToggleKeyHints}
         />
       )}
 
@@ -617,17 +701,17 @@ export default function App() {
         <div className="portrait-rotate-guard fixed inset-0 z-50 flex-col items-center justify-center bg-[#0b0c10]/96 px-8 text-center">
           <RotateCw className="h-12 w-12 text-amber-300" />
           <h2 className="mt-4 font-display text-xl tracking-wide text-[#f5ebd6]">
-            Rotate to Landscape
+            Поверните экран
           </h2>
           <p className="mt-2 max-w-xs text-xs text-[#aba192]">
-            Ashlit Bridge is built for horizontal play across the gothic bridge.
+            «Пепельный мост» создан для альбомной ориентации экрана.
           </p>
           <button
             type="button"
             onClick={() => setDismissRotate(true)}
-            className="gothic-button mt-6 rounded-md px-5 py-2 text-xs font-display"
+            className="gothic-button mt-6 rounded-md px-5 py-2 text-xs font-display whitespace-nowrap"
           >
-            Continue Anyway
+            Продолжить так
           </button>
         </div>
       )}

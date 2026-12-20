@@ -38,10 +38,10 @@ interface BonfireMenuProps {
 }
 
 const BIOME_NODES = [
-  { id: 'ashlit', name: 'Ashlit Bridge', status: 'Unlocked', x: '22%', y: '34%' },
-  { id: 'catacombs', name: 'Sunken Catacombs', status: 'Locked', x: '44%', y: '72%' },
-  { id: 'wood', name: 'Forsaken Wood', status: 'Locked', x: '62%', y: '28%' },
-  { id: 'keep', name: 'Inner Keep', status: 'Locked', x: '84%', y: '56%' },
+  { id: 'ashlit', name: 'Пепельный мост', status: 'Unlocked', x: '22%', y: '34%' },
+  { id: 'catacombs', name: 'Затопленные катакомбы', status: 'Locked', x: '44%', y: '72%' },
+  { id: 'wood', name: 'Забытый лес', status: 'Locked', x: '62%', y: '28%' },
+  { id: 'keep', name: 'Внутренняя цитадель', status: 'Locked', x: '84%', y: '56%' },
 ];
 
 export function BonfireMenu({
@@ -71,27 +71,27 @@ export function BonfireMenu({
   }[] = [
     {
       key: 'vigor',
-      label: 'Vigor',
+      label: 'Живучесть',
       value: save.vigor,
-      effect: `Max HP ${getMaxHp(save.vigor)} → ${getMaxHp(save.vigor + 1)}`,
+      effect: `Макс. ОЗ ${getMaxHp(save.vigor)} → ${getMaxHp(save.vigor + 1)}`,
     },
     {
       key: 'endurance',
-      label: 'Endurance',
+      label: 'Выносливость',
       value: save.endurance,
-      effect: `Stamina ${getMaxStamina(save.endurance)} → ${getMaxStamina(save.endurance + 1)}`,
+      effect: `Выносл. ${getMaxStamina(save.endurance)} → ${getMaxStamina(save.endurance + 1)}`,
     },
     {
       key: 'strength',
-      label: 'Strength',
+      label: 'Сила',
       value: save.strength,
-      effect: `Attack ${getWeaponDamage(save.strength)} → ${getWeaponDamage(save.strength + 1)}`,
+      effect: `Атака ${getWeaponDamage(save.strength)} → ${getWeaponDamage(save.strength + 1)}`,
     },
     {
       key: 'mind',
-      label: 'Mind',
+      label: 'Разум',
       value: save.mind,
-      effect: `Focus ${getMaxMana(save.mind)} → ${getMaxMana(save.mind + 1)}`,
+      effect: `Мана ${getMaxMana(save.mind)} → ${getMaxMana(save.mind + 1)}`,
     },
   ];
 
@@ -104,12 +104,12 @@ export function BonfireMenu({
             <Flame className="h-5 w-5 text-amber-400" />
             <div>
               <h2 className="font-display text-lg tracking-wide text-[#f4e9d3]">
-                {BONFIRES.find((b) => b.id === save.bonfireId)?.name ?? 'Bonfire'}
+                {BONFIRES.find((b) => b.id === save.bonfireId)?.name ?? 'Костёр'}
               </h2>
               <p className="text-[11px] text-[#b4a997]">
-                Held Souls ·{' '}
+                Души ·{' '}
                 <span className="font-semibold text-amber-200 tabular-nums">
-                  {save.souls.toLocaleString()}
+                  {save.souls.toLocaleString('ru-RU')}
                 </span>
               </p>
             </div>
@@ -118,7 +118,7 @@ export function BonfireMenu({
             type="button"
             onClick={onLeave}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#9a8e78]/35 text-[#dcd2c0] hover:border-amber-400/70"
-            aria-label="Leave Bonfire"
+            aria-label="Уйти от костра"
           >
             <X className="h-4 w-4" />
           </button>
@@ -157,8 +157,8 @@ export function BonfireMenu({
                 </div>
               ))}
               <div className="sm:col-span-2 mt-1 flex items-center justify-between border-t border-[#9a8e78]/20 pt-3 text-xs text-[#b5aa98]">
-                <span>Level {save.level}</span>
-                <span className="tabular-nums">Next Level Cost: {levelCost} Souls</span>
+                <span>Уровень {save.level}</span>
+                <span className="tabular-nums">Стоимость уровня: {levelCost} душ</span>
               </div>
             </div>
           )}
@@ -182,8 +182,8 @@ export function BonfireMenu({
                 </svg>
 
                 <div className="relative z-10 flex items-center justify-between text-[11px] font-display font-bold tracking-wider uppercase text-[#3b2916]">
-                  <span>Ashen Realm</span>
-                  <span>Biome 1 / 4</span>
+                  <span>Пепельные земли</span>
+                  <span>Биом 1 / 4</span>
                 </div>
 
                 {BIOME_NODES.map((node) => (
@@ -219,7 +219,7 @@ export function BonfireMenu({
                     {activeBf.name}
                   </h3>
                   <p className="text-[11px] text-[#a79d8e]">
-                    {activeBf.region} · Threat: {activeBf.threatLevel}
+                    {activeBf.region} · Угроза: {activeBf.threatLevel}
                   </p>
                   <div className="mt-3 space-y-2">
                     {BONFIRES.map((bf) => {
@@ -238,8 +238,8 @@ export function BonfireMenu({
                           }`}
                         >
                           <span className="font-medium">{bf.name}</span>
-                          <span className="text-[10px] opacity-80">
-                            {isCur ? 'Current' : lit ? 'Lit' : 'Unlit'}
+                          <span className="text-[10px] opacity-80 whitespace-nowrap">
+                            {isCur ? 'Текущий' : lit ? 'Зажжён' : 'Не зажжён'}
                           </span>
                         </button>
                       );
@@ -257,10 +257,10 @@ export function BonfireMenu({
                   }`}
                 >
                   {isCurrentSelected
-                    ? 'Current Bonfire'
+                    ? 'Текущий костёр'
                     : isLitSelected
-                      ? 'Travel (0 Souls)'
-                      : 'Bonfire Not Lit'}
+                      ? 'Переместиться (0 душ)'
+                      : 'Костёр не зажжён'}
                 </button>
               </div>
             </div>
@@ -285,8 +285,8 @@ export function BonfireMenu({
                     <div>
                       <div className="flex items-center justify-between">
                         <span className="font-display text-sm text-[#f4ead7]">{sp.name}</span>
-                        <span className="text-[11px] font-semibold text-sky-300 tabular-nums">
-                          {sp.manaCost} MP
+                        <span className="text-[11px] font-semibold text-sky-300 tabular-nums whitespace-nowrap">
+                          {sp.manaCost} ОМ
                         </span>
                       </div>
                       <p className="mt-2 text-xs leading-relaxed text-[#b2a797]">{sp.summary}</p>
@@ -296,7 +296,7 @@ export function BonfireMenu({
                         equipped ? 'text-sky-200' : 'text-[#9d9384]'
                       }`}
                     >
-                      {equipped ? 'Attuned' : 'Select Spell'}
+                      {equipped ? 'Экипировано' : 'Выбрать'}
                     </span>
                   </button>
                 );
@@ -311,11 +311,11 @@ export function BonfireMenu({
               </div>
               <div>
                 <h3 className="font-display text-lg text-[#f5ebd6]">
-                  Estus Flask +{save.estusLevel}
+                  Фляга Эстуса +{save.estusLevel}
                 </h3>
                 <p className="mt-1 text-xs text-[#b2a797] tabular-nums">
-                  Charges: {save.estusMax} / 10 · Heal per drink:{' '}
-                  {getEstusHealAmount(save.estusLevel, getMaxHp(save.vigor))} HP
+                  Заряды: {save.estusMax} / 10 · Лечение:{' '}
+                  {getEstusHealAmount(save.estusLevel, getMaxHp(save.vigor))} ОЗ
                 </p>
               </div>
               <button
@@ -329,8 +329,8 @@ export function BonfireMenu({
                 }`}
               >
                 {save.estusLevel >= 5
-                  ? 'Fully Reinforced'
-                  : `Reinforce (${estusCost} Souls)`}
+                  ? 'Макс. усиление'
+                  : `Усилить (${estusCost} душ)`}
               </button>
             </div>
           )}
@@ -339,10 +339,10 @@ export function BonfireMenu({
         {/* Bottom Bonfire Navigation Tabs matching reference sheet */}
         <div className="grid grid-cols-5 gap-1.5 border-t border-[#9a8e78]/30 bg-[#101116] p-2.5">
           {[
-            { id: 'level' as const, label: 'Level Up', icon: TrendingUp },
-            { id: 'travel' as const, label: 'Travel', icon: MapIcon },
-            { id: 'spells' as const, label: 'Spells', icon: Sparkles },
-            { id: 'estus' as const, label: 'Estus', icon: FlaskConical },
+            { id: 'level' as const, label: 'Уровень', icon: TrendingUp },
+            { id: 'travel' as const, label: 'Карта', icon: MapIcon },
+            { id: 'spells' as const, label: 'Магия', icon: Sparkles },
+            { id: 'estus' as const, label: 'Эстус', icon: FlaskConical },
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -368,7 +368,7 @@ export function BonfireMenu({
             className="flex flex-col sm:flex-row items-center justify-center gap-1.5 rounded-md border border-[#9a8e78]/35 bg-[#191b22] py-2 text-[11px] sm:text-xs font-display text-[#e5dccb] hover:border-amber-400/60"
           >
             <Shield className="h-4 w-4" />
-            <span className="whitespace-nowrap">Leave</span>
+            <span className="whitespace-nowrap">Уйти</span>
           </button>
         </div>
       </div>

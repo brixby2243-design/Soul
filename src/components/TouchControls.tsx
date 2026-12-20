@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   Flame,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { InteractPrompt, SpellId } from '../game/types';
 import { SPELL_DEFS } from '../game/types';
+import { loadUiButtonIcons, type UiIconSet } from '../game/uiIcons';
 
 interface TouchControlsProps {
   onMove: (x: number, y: number) => void;
@@ -32,6 +33,17 @@ interface TouchControlsProps {
   parryReadyHint: boolean;
   riposteAvailable: boolean;
   interactPrompt: InteractPrompt | null;
+  showKeyHints?: boolean;
+}
+
+function KeyCap({ label, className = '' }: { label: string; className?: string }) {
+  return (
+    <span
+      className={`pointer-events-none select-none rounded border border-[#c2ac82]/60 bg-[#0c0d13]/92 px-1 py-[1px] font-mono text-[8.5px] font-semibold leading-none tracking-tight text-[#f2e5cb] shadow-[0_2px_6px_rgba(0,0,0,0.85)] ${className}`}
+    >
+      {label}
+    </span>
+  );
 }
 
 export function TouchControls({
@@ -53,10 +65,22 @@ export function TouchControls({
   parryReadyHint,
   riposteAvailable,
   interactPrompt,
+  showKeyHints = true,
 }: TouchControlsProps) {
   const padRef = useRef<HTMLDivElement | null>(null);
   const pointerIdRef = useRef<number | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0, active: false });
+  const [icons, setIcons] = useState<UiIconSet | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void loadUiButtonIcons().then((set) => {
+      if (alive) setIcons(set);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const spellCost = SPELL_DEFS[attunedSpell].manaCost;
   const canCast = mana >= spellCost;
@@ -67,7 +91,7 @@ export function TouchControls({
     const rect = el.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    const maxR = rect.width * 0.36;
+    const maxR = rect.width * 0.34;
     const dx = clientX - cx;
     const dy = clientY - cy;
     const dist = Math.hypot(dx, dy);
@@ -86,8 +110,8 @@ export function TouchControls({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between px-4 pb-4 sm:px-6 sm:pb-5">
-      {/* Left: Gothic Analog Movement Stick */}
+    <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between px-4 pb-3.5 sm:px-6 sm:pb-5">
+      {/* Left: Illustrated Runic Compass Analog Movement Stick */}
       <div className="pointer-events-auto flex items-end gap-3">
         <div
           ref={padRef}
@@ -101,36 +125,44 @@ export function TouchControls({
             if (pointerIdRef.current !== e.pointerId) return;
             updateStick(e.clientX, e.clientY);
           }}
-          onPointerUp={(e) => {
-            if (pointerIdRef.current !== e.pointerId) return;
-            resetStick();
-          }}
-          onPointerCancel={(e) => {
-            if (pointerIdRef.current !== e.pointerId) return;
-            resetStick();
-          }}
-          className="relative flex h-28 w-28 sm:h-32 sm:w-32 items-center justify-center rounded-full border-2 border-[#a89a82]/45 bg-[#12141a]/62 shadow-[inset_0_0_24px_rgba(0,0,0,0.85)] backdrop-blur-[2px]"
-          aria-label="Movement stick"
+          onPointerUp={() => resetStick()}
+          onPointerCancel={() => resetStick()}
+          className="relative flex h-29 w-29 sm:h-33 sm:w-33 items-center justify-center rounded-full touch-none select-none"
+          aria-label="Стик движения"
         >
-          {/* Decorative compass notches */}
-          <div className="pointer-events-none absolute inset-2 rounded-full border border-[#c8b38a]/25" />
-          <div className="pointer-events-none absolute top-1.5 h-2 w-0.5 bg-[#d6c29d]/50" />
-          <div className="pointer-events-none absolute bottom-1.5 h-2 w-0.5 bg-[#d6c29d]/50" />
-          <div className="pointer-events-none absolute left-1.5 h-0.5 w-2 bg-[#d6c29d]/50" />
-          <div className="pointer-events-none absolute right-1.5 h-0.5 w-2 bg-[#d6c29d]/50" />
+          {icons?.dpad ? (
+            <img
+              src={icons.dpad}
+              alt=""
+              draggable={false}
+              className="pointer-events-none h-full w-full object-contain opacity-90 drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
+            />
+          ) : (
+            <div className="h-full w-full rounded-full border-2 border-[#a89a82]/45 bg-[#12141a]/62" />
+          )}
+
+          {/* Sliding forged obsidian-iron thumbstone */}
           <div
             style={{
               transform: `translate3d(${knob.x}px, ${knob.y}px, 0)`,
             }}
-            className={`h-11 w-11 sm:h-12 sm:w-12 rounded-full border transition-colors duration-100 ${
+            className={`pointer-events-none absolute h-11 w-11 sm:h-12 sm:w-12 rounded-full border-2 transition-shadow duration-100 ${
               knob.active
-                ? 'border-[#f4be66]/85 bg-[#2e313c]/95 shadow-[0_0_16px_rgba(244,190,102,0.35)]'
-                : 'border-[#a89a82]/60 bg-[#21232b]/88'
+                ? 'border-amber-300/90 bg-gradient-to-b from-[#3d3932]/95 to-[#18161a]/95 shadow-[0_0_18px_rgba(251,191,36,0.48)]'
+                : 'border-[#c2b399]/65 bg-gradient-to-b from-[#2a2b32]/82 to-[#131419]/88 shadow-[0_4px_10px_rgba(0,0,0,0.75)]'
             }`}
           />
+
+          {showKeyHints && (
+            <>
+              <KeyCap label="A" className="absolute left-0.5 top-1/2 -translate-y-1/2" />
+              <KeyCap label="D" className="absolute right-0.5 top-1/2 -translate-y-1/2" />
+              <KeyCap label="S" className="absolute bottom-0.5 left-1/2 -translate-x-1/2" />
+            </>
+          )}
         </div>
 
-        {/* Contextual Interact Button on left thumb reach */}
+        {/* Contextual Illustrated Interact Medallion */}
         {interactPrompt && (
           <button
             type="button"
@@ -138,21 +170,29 @@ export function TouchControls({
               e.stopPropagation();
               onInteract();
             }}
-            className="gothic-button-amber mb-2 flex h-12 items-center gap-2 rounded-lg px-4 text-xs sm:text-sm font-display tracking-wide shadow-lg whitespace-nowrap"
+            className="gothic-button-amber mb-2 flex items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-xs sm:text-sm font-display tracking-wide shadow-[0_6px_20px_rgba(0,0,0,0.85)] active:scale-95 transition-transform whitespace-nowrap"
           >
-            {interactPrompt.kind.startsWith('BONFIRE') ? (
-              <Flame className="h-4 w-4 text-amber-200" />
+            {icons?.interact ? (
+              <img
+                src={icons.interact}
+                alt=""
+                draggable={false}
+                className="h-10 w-10 object-contain drop-shadow"
+              />
+            ) : interactPrompt.kind.startsWith('BONFIRE') ? (
+              <Flame className="ml-2 h-4 w-4 text-amber-200" />
             ) : (
-              <Hand className="h-4 w-4 text-amber-200" />
+              <Hand className="ml-2 h-4 w-4 text-amber-200" />
             )}
             <span>{interactPrompt.label}</span>
+            {showKeyHints && <KeyCap label="F" className="ml-0.5 border-amber-300/75 text-amber-100" />}
           </button>
         )}
       </div>
 
-      {/* Right: Ergonomic Action Arc (Quick Items + Combat Controls) */}
-      <div className="pointer-events-auto relative flex items-end gap-2.5 sm:gap-3">
-        {/* Item Quick-Slots: Estus & Spell */}
+      {/* Right: Illustrated Forged-Iron Action Medallions */}
+      <div className="pointer-events-auto relative flex items-end gap-2 sm:gap-3">
+        {/* Quick-Slots Column: Spell & Estus */}
         <div className="mb-1 flex flex-col gap-2">
           <button
             type="button"
@@ -160,16 +200,21 @@ export function TouchControls({
               e.stopPropagation();
               onSpell();
             }}
-            className={`relative flex h-12 w-12 items-center justify-center rounded-full border transition-transform active:scale-90 ${
+            className={`relative flex h-13 w-13 items-center justify-center rounded-full transition-all active:scale-90 touch-none ${
               canCast
-                ? 'border-sky-400/65 bg-[#122032]/82 text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.22)]'
-                : 'border-[#7c7468]/35 bg-[#14161c]/70 text-[#7c808e]'
+                ? 'drop-shadow-[0_0_12px_rgba(56,189,248,0.45)] opacity-95'
+                : 'opacity-45 grayscale'
             }`}
-            aria-label="Cast Spell"
+            aria-label="Применить заклинание"
             title={SPELL_DEFS[attunedSpell].name}
           >
-            <Sparkles className="h-5 w-5" />
-            <span className="absolute -bottom-1 right-0 text-[9px] font-semibold tracking-tight text-sky-200 bg-[#0d141f] px-1 rounded border border-sky-400/35 tabular-nums">
+            {icons?.spell ? (
+              <img src={icons.spell} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <Sparkles className="h-6 w-6 text-sky-200" />
+            )}
+            {showKeyHints && <KeyCap label="Q" className="absolute -right-0.5 -top-0.5" />}
+            <span className="absolute -bottom-0.5 right-0 rounded border border-sky-400/50 bg-[#0b1320]/95 px-1 text-[9px] font-bold leading-tight text-sky-200 tabular-nums">
               {spellCost}
             </span>
           </button>
@@ -180,51 +225,70 @@ export function TouchControls({
               e.stopPropagation();
               onEstus();
             }}
-            className={`relative flex h-12 w-12 items-center justify-center rounded-full border transition-transform active:scale-90 ${
+            className={`relative flex h-13 w-13 items-center justify-center rounded-full transition-all active:scale-90 touch-none ${
               estusCount > 0
-                ? 'border-amber-400/75 bg-[#2a1f10]/85 text-amber-300 shadow-[0_0_14px_rgba(245,158,11,0.28)]'
-                : 'border-[#7c7468]/35 bg-[#14161c]/70 text-[#6e717c]'
+                ? 'drop-shadow-[0_0_14px_rgba(245,158,11,0.5)] opacity-95'
+                : 'opacity-45 grayscale'
             }`}
-            aria-label="Drink Estus Flask"
+            aria-label="Выпить флягу Эстуса"
           >
-            <FlaskConical className="h-5 w-5" />
-            <span className="absolute -bottom-1 right-0 text-[10px] font-bold text-amber-100 bg-[#1a1207] px-1 rounded border border-amber-400/45 tabular-nums">
+            {icons?.estus ? (
+              <img src={icons.estus} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <FlaskConical className="h-6 w-6 text-amber-300" />
+            )}
+            {showKeyHints && <KeyCap label="E" className="absolute -right-0.5 -top-0.5" />}
+            <span className="absolute -bottom-0.5 right-0 rounded border border-amber-400/60 bg-[#1a1207]/95 px-1 text-[10px] font-bold leading-tight text-amber-100 tabular-nums">
               {estusCount}
             </span>
           </button>
         </div>
 
-        {/* Combat Diamond Cluster */}
-        <div className="grid grid-cols-3 grid-rows-2 gap-2 sm:gap-2.5 items-center justify-items-center">
-          {/* Top-Left: Heavy Flame Slash */}
+        {/* Main Combat Medallion Arc */}
+        <div className="grid grid-cols-3 grid-rows-2 gap-1.5 sm:gap-2 items-center justify-items-center">
+          {/* Heavy Flame Slash */}
           <button
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
               onHeavy();
             }}
-            className="flex h-12 w-12 sm:h-13 sm:w-13 flex-col items-center justify-center rounded-full border border-orange-400/60 bg-[#2b1a12]/82 text-orange-200 active:scale-90 transition-transform"
-            aria-label="Heavy Attack"
+            className="relative flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+            aria-label="Тяжёлая атака"
           >
-            <Swords className="h-5 w-5" />
-            <span className="text-[8px] font-semibold tracking-wider uppercase opacity-85">Heavy</span>
+            {icons?.heavy ? (
+              <img src={icons.heavy} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <Swords className="h-6 w-6 text-orange-300" />
+            )}
+            {showKeyHints && <KeyCap label="U" className="absolute -right-0.5 -top-0.5" />}
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1.5 text-[8px] font-bold tracking-wider uppercase text-orange-200 whitespace-nowrap">
+              Тяж.
+            </span>
           </button>
 
-          {/* Top-Mid: Dodge Roll */}
+          {/* Dodge Roll */}
           <button
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
               onRoll();
             }}
-            className="flex h-13 w-13 sm:h-14 sm:w-14 flex-col items-center justify-center rounded-full border border-[#c2b399]/60 bg-[#191b22]/84 text-[#ece4d5] active:scale-90 transition-transform"
-            aria-label="Dodge Roll"
+            className="relative flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+            aria-label="Перекат"
           >
-            <Footprints className="h-5 w-5" />
-            <span className="text-[8px] font-semibold tracking-wider uppercase opacity-85">Roll</span>
+            {icons?.roll ? (
+              <img src={icons.roll} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <Footprints className="h-6 w-6 text-[#ece4d5]" />
+            )}
+            {showKeyHints && <KeyCap label="Shift" className="absolute -right-1 -top-0.5" />}
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1.5 text-[7.5px] font-bold tracking-wide uppercase text-[#ece4d5] whitespace-nowrap">
+              Перекат
+            </span>
           </button>
 
-          {/* Top-Right: Jump */}
+          {/* Jump */}
           <button
             type="button"
             onPointerDown={(e) => {
@@ -234,14 +298,21 @@ export function TouchControls({
             onPointerUp={onJumpUp}
             onPointerCancel={onJumpUp}
             onPointerLeave={onJumpUp}
-            className="flex h-13 w-13 sm:h-14 sm:w-14 flex-col items-center justify-center rounded-full border border-[#c2b399]/60 bg-[#191b22]/84 text-[#ece4d5] active:scale-90 transition-transform"
-            aria-label="Jump"
+            className="relative flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+            aria-label="Прыжок"
           >
-            <ArrowUp className="h-5 w-5" />
-            <span className="text-[8px] font-semibold tracking-wider uppercase opacity-85">Jump</span>
+            {icons?.jump ? (
+              <img src={icons.jump} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <ArrowUp className="h-6 w-6 text-[#ece4d5]" />
+            )}
+            {showKeyHints && <KeyCap label="Space" className="absolute -right-1 -top-0.5" />}
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1.5 text-[7.5px] font-bold tracking-wide uppercase text-[#ece4d5] whitespace-nowrap">
+              Прыжок
+            </span>
           </button>
 
-          {/* Bottom-Left: Shield (Tap = Parry, Hold = Block) */}
+          {/* Shield (Tap = Parry, Hold = Block) */}
           <button
             type="button"
             onPointerDown={(e) => {
@@ -251,39 +322,57 @@ export function TouchControls({
             onPointerUp={onShieldUp}
             onPointerCancel={onShieldUp}
             onPointerLeave={onShieldUp}
-            className={`col-start-1 col-end-2 flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full border-2 transition-all active:scale-92 ${
+            className={`relative col-start-1 col-end-2 flex h-16 w-16 sm:h-17 sm:w-17 flex-col items-center justify-center rounded-full transition-all active:scale-92 touch-none ${
               shieldState === 'PARRY'
-                ? 'border-sky-200 bg-sky-500/35 text-white shadow-[0_0_22px_rgba(125,211,252,0.75)]'
+                ? 'drop-shadow-[0_0_20px_rgba(125,211,252,0.95)] brightness-125'
                 : shieldState === 'BLOCK'
-                  ? 'border-slate-200 bg-slate-500/35 text-white'
+                  ? 'drop-shadow-[0_0_16px_rgba(226,232,240,0.75)] brightness-110'
                   : parryReadyHint
-                    ? 'border-amber-300 bg-amber-500/25 text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.65)]'
-                    : 'border-[#c2b399]/70 bg-[#181a22]/86 text-[#e5dccb]'
+                    ? 'drop-shadow-[0_0_20px_rgba(251,191,36,0.9)] brightness-115'
+                    : 'drop-shadow-[0_5px_14px_rgba(0,0,0,0.85)]'
             }`}
-            aria-label="Parry or hold to Block"
+            aria-label="Парирование или удержание для блока"
           >
-            <Shield className="h-5 w-5" />
-            <span className="text-[8px] font-bold tracking-wider uppercase">
-              {shieldState === 'BLOCK' ? 'Block' : 'Parry'}
+            {icons?.shield ? (
+              <img src={icons.shield} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <Shield className="h-7 w-7 text-sky-200" />
+            )}
+            {showKeyHints && <KeyCap label="C" className="absolute -right-0.5 -top-0.5" />}
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/85 px-1.5 text-[8px] font-bold tracking-wide uppercase text-[#f0e6d2] whitespace-nowrap">
+              {shieldState === 'BLOCK' ? 'Блок' : 'Парир.'}
             </span>
           </button>
 
-          {/* Bottom-Right (spans 2 cols right-aligned): Primary Attack / CRIT Riposte */}
+          {/* Primary Light Attack / Riposte CRIT Medallion */}
           <button
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
               onAttack();
             }}
-            className={`col-start-2 col-end-4 flex h-16 w-28 sm:h-17 sm:w-32 items-center justify-center gap-2 rounded-full border-2 font-display text-sm tracking-wider shadow-lg active:scale-92 transition-all ${
+            className={`relative col-start-2 col-end-4 flex h-18 w-18 sm:h-20 sm:w-20 items-center justify-center rounded-full transition-all active:scale-92 touch-none ${
               riposteAvailable
-                ? 'border-amber-200 bg-gradient-to-b from-amber-500/85 to-red-800/90 text-white shadow-[0_0_28px_rgba(251,146,60,0.8)]'
-                : 'border-[#d6c29d]/80 bg-gradient-to-b from-[#2f313b]/92 to-[#191a21]/95 text-[#f4ecdc]'
+                ? 'drop-shadow-[0_0_28px_rgba(251,146,60,0.98)] brightness-125 scale-105'
+                : 'drop-shadow-[0_6px_18px_rgba(0,0,0,0.88)]'
             }`}
-            aria-label={riposteAvailable ? 'Critical Riposte' : 'Attack'}
+            aria-label={riposteAvailable ? 'Критический удар' : 'Атака'}
           >
-            <Sword className="h-6 w-6" />
-            <span>{riposteAvailable ? 'CRIT!' : 'Attack'}</span>
+            {icons?.attack ? (
+              <img src={icons.attack} alt="" draggable={false} className="h-full w-full object-contain" />
+            ) : (
+              <Sword className="h-8 w-8 text-[#f4ecdc]" />
+            )}
+            {showKeyHints && <KeyCap label="J" className="absolute right-0 top-0" />}
+            <span
+              className={`pointer-events-none absolute -bottom-1 rounded px-2 py-0.5 font-display text-[9px] font-bold tracking-wider uppercase whitespace-nowrap ${
+                riposteAvailable
+                  ? 'bg-red-900/95 text-amber-200 border border-amber-300/80'
+                  : 'bg-black/85 text-[#f4ecdc]'
+              }`}
+            >
+              {riposteAvailable ? 'КРИТ!' : 'Удар'}
+            </span>
           </button>
         </div>
       </div>
