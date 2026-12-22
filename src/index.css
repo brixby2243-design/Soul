@@ -4,20 +4,35 @@
   html,
   body,
   #root {
+    position: fixed;
+    inset: 0;
     width: 100%;
-    height: 100%;
+    height: 100vh;
     height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     background-color: #0b0c10;
     color: #e6dfd2;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     touch-action: none;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  canvas,
+  button {
+    touch-action: none;
+  }
+
+  .overflow-y-auto {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

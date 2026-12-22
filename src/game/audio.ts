@@ -8,6 +8,9 @@
  */
 
 import type { WeaponId } from './types';
+import { CathedralMusicEngine, type MusicMood } from './music';
+
+export type { MusicMood };
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
@@ -17,9 +20,22 @@ class SoundEngine {
   private reverbSend: GainNode | null = null;
   private windGain: GainNode | null = null;
   private masterGain: GainNode | null = null;
+  private music = new CathedralMusicEngine();
   private muted = false;
   private ambienceStarted = false;
   private stepParity = 0;
+
+  public getMusicVolume(): number {
+    return this.music.getVolume();
+  }
+
+  public setMusicVolume(v: number): void {
+    this.music.setVolume(v);
+  }
+
+  public setMusicMood(mood: MusicMood): void {
+    this.music.setMood(mood);
+  }
 
   public isMuted(): boolean {
     return this.muted;
@@ -70,6 +86,9 @@ class SoundEngine {
     }
     if (!this.ambienceStarted && this.ctx) {
       this.startAmbience();
+    }
+    if (this.ctx && this.masterGain) {
+      this.music.start({ ctx: this.ctx, master: this.masterGain, reverb: this.reverbSend });
     }
   }
 

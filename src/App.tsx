@@ -4,7 +4,9 @@ import {
   Flame,
   FlaskConical,
   LogIn,
+  Maximize2,
   Menu,
+  Minimize2,
   RotateCw,
   Shield,
   Volume2,
@@ -122,9 +124,13 @@ export default function App() {
   const [screen, setScreen] = useState<GameScreen>('TITLE');
   const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
   const [muted, setMuted] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(() => sound.getMusicVolume());
   const [user, setUser] = useState<User | null>(null);
   const [cloudStatus, setCloudStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [dismissRotate, setDismissRotate] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [showIosFsTip, setShowIosFsTip] = useState(false);
   const [confirmTitleReset, setConfirmTitleReset] = useState(false);
   const [showKeyHints, setShowKeyHints] = useState<boolean>(() => readKeyHintsPref());
   const [hudArt, setHudArt] = useState<HudArtSet | null>(null);
@@ -188,11 +194,77 @@ export default function App() {
     engine.startLoop();
     engineRef.current = engine;
 
-    const onResize = () => engine.handleResize();
+    let t1: number | undefined;
+    let t2: number | undefined;
+    const onResize = () => {
+      engine.handleResize();
+    };
+    const onOrientation = () => {
+      engine.handleResize();
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      t1 = window.setTimeout(() => engine.handleResize(), 120);
+      t2 = window.setTimeout(() => engine.handleResize(), 380);
+    };
     window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onOrientation);
+    window.visualViewport?.addEventListener('resize', onResize);
+
+    // Hard block iOS Safari pinch-to-zoom, gesture zoom, and rapid double-tap zoom
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    const preventPinch = (e: TouchEvent) => {
+      if (e.touches.length > 1) e.preventDefault();
+    };
+    let lastTouchEnd = 0;
+    const preventDoubleTapZoom = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('input, textarea, select')) return;
+      const now = Date.now();
+      if (now - lastTouchEnd < 320) {
+        e.preventDefault();
+      }
+      lastTouchEnd = now;
+    };
+    const preventDblClick = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+    document.addEventListener('gesturestart', preventGesture, { passive: false });
+    document.addEventListener('gesturechange', preventGesture, { passive: false });
+    document.addEventListener('gestureend', preventGesture, { passive: false });
+    document.addEventListener('touchmove', preventPinch, { passive: false });
+    document.addEventListener('touchend', preventDoubleTapZoom, { passive: false });
+    document.addEventListener('dblclick', preventDblClick, { passive: false });
+
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
+    setIsStandalone(standalone);
+
+    const syncFs = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
+    };
+    syncFs();
+    document.addEventListener('fullscreenchange', syncFs);
+    document.addEventListener('webkitfullscreenchange', syncFs);
 
     return () => {
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onOrientation);
+      window.visualViewport?.removeEventListener('resize', onResize);
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      document.removeEventListener('gestureend', preventGesture);
+      document.removeEventListener('touchmove', preventPinch);
+      document.removeEventListener('touchend', preventDoubleTapZoom);
+      document.removeEventListener('dblclick', preventDblClick);
+      document.removeEventListener('fullscreenchange', syncFs);
+      document.removeEventListener('webkitfullscreenchange', syncFs);
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
       engine.stopLoop();
       engineRef.current = null;
       if (saveTimerRef.current !== null) {
@@ -341,6 +413,45 @@ export default function App() {
     setMuted(sound.toggleMute());
   };
 
+  const handleMusicVolumeChange = (v: number) => {
+    sound.unlock();
+    sound.setMusicVolume(v);
+    setMusicVolume(v);
+  };
+
+  const handleToggleFullscreen = async () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    const root = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+
+    try {
+      if (document.fullscreenElement || doc.webkitFullscreenElement) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen();
+        setShowIosFsTip(false);
+        return;
+      }
+      if (root.requestFullscreen) {
+        await root.requestFullscreen();
+        setShowIosFsTip(false);
+        return;
+      }
+      if (root.webkitRequestFullscreen) {
+        await root.webkitRequestFullscreen();
+        setShowIosFsTip(false);
+        return;
+      }
+    } catch {
+      // Fallback below (e.g., iPhone Safari restricts Fullscreen API)
+    }
+    window.scrollTo(0, 1);
+    setShowIosFsTip((prev) => !prev);
+  };
+
   const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
   const hpGhostPct = Math.max(0, Math.min(100, (hud.hpGhost / Math.max(1, hud.maxHp)) * 100));
   const stamPct = Math.max(0, Math.min(100, (hud.stamina / Math.max(1, hud.maxStamina)) * 100));
@@ -357,15 +468,15 @@ export default function App() {
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0b0c10]">
+    <div className="fixed inset-0 overflow-hidden bg-[#0b0c10]">
       {/* Main Full-Viewport 2D Game Canvas */}
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      <canvas ref={canvasRef} className="block" />
 
       {/* Active Gameplay HUD */}
       {screen === 'PLAYING' && (
         <>
           {/* Top-Left: Illustrated Estus Medallion + Forged-Iron HP / Stamina / Focus Bars + Souls */}
-          <div className="pointer-events-none fixed left-2 top-2 z-20 flex items-start gap-1.5 sm:left-4 sm:top-3 sm:gap-2">
+          <div className="pointer-events-none fixed left-[max(0.5rem,env(safe-area-inset-left))] top-[max(0.5rem,env(safe-area-inset-top))] z-20 flex items-start gap-1.5 sm:left-[max(1rem,env(safe-area-inset-left))] sm:top-[max(0.75rem,env(safe-area-inset-top))] sm:gap-2">
             {/* Estus Flask Medallion */}
             <div className="relative flex h-[var(--hud-estus)] w-[var(--hud-estus)] shrink-0 items-center justify-center">
               {uiIcons?.estus ? (
@@ -534,7 +645,7 @@ export default function App() {
           )}
 
           {/* Top-Right Compact Illustrated Medallion Utilities */}
-          <div className="fixed right-2 top-2 z-20 flex items-center gap-1.5 sm:right-4 sm:top-3 sm:gap-2">
+          <div className="fixed right-[max(0.5rem,env(safe-area-inset-right))] top-[max(0.5rem,env(safe-area-inset-top))] z-20 flex items-center gap-1.5 sm:right-[max(1rem,env(safe-area-inset-right))] sm:top-[max(0.75rem,env(safe-area-inset-top))] sm:gap-2">
             <button
               type="button"
               onClick={handleToggleMute}
@@ -698,7 +809,27 @@ export default function App() {
                 <span>Войти через Google</span>
               </button>
             )}
+            {!isStandalone && (
+              <button
+                type="button"
+                onClick={handleToggleFullscreen}
+                className="gothic-button flex items-center gap-2 rounded-md px-4 py-3 text-xs font-display tracking-wider uppercase whitespace-nowrap"
+                aria-label={isFullscreen ? 'Выйти из полного экрана' : 'Полный экран'}
+              >
+                {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                <span>{isFullscreen ? 'Выйти' : 'Полный экран'}</span>
+              </button>
+            )}
           </div>
+          {showIosFsTip && (
+            <button
+              type="button"
+              onClick={() => setShowIosFsTip(false)}
+              className="mt-3 max-w-md rounded-md border border-amber-400/35 bg-[#14161e]/92 px-3.5 py-2 text-[11px] leading-snug text-[#e6dfd2]"
+            >
+              Safari на iPhone не открывает полный экран в обычной вкладке: нажмите «Поделиться» → «На экран «Домой»», чтобы запускать игру без рамок.
+            </button>
+          )}
           <p className="mt-6 text-[11px] tracking-wide text-[#c8bfaf]/85">
             Тап щита — парирование · Удержание — блок · Сразите Арбитра Пепла
           </p>
@@ -797,6 +928,8 @@ export default function App() {
           onClose={() => engineRef.current?.setScreen('PLAYING')}
           showKeyHints={showKeyHints}
           onToggleKeyHints={handleToggleKeyHints}
+          musicVolume={musicVolume}
+          onChangeMusicVolume={handleMusicVolumeChange}
         />
       )}
 

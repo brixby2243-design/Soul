@@ -408,11 +408,40 @@ export class AshlitGameEngine {
     cancelAnimationFrame(this.rafId);
   }
 
+  private computeViewScale(w: number, h: number): number {
+    // Keep proportional vertical world framing even on short 2.16:1 iPhone landscape screens
+    return Math.max(0.54, Math.min(1.38, Math.min(h / 565, w / 920)));
+  }
+
+  private syncMusicMood(): void {
+    if (this.screen === 'DEAD' || this.screen === 'VICTORY' || this.bossDeath) {
+      sound.setMusicMood('silent');
+      return;
+    }
+    if (this.bossActive) {
+      const boss = this.enemies.find((e) => e.kind === 'boss');
+      if (boss && boss.hp > 0) {
+        sound.setMusicMood(boss.phase === 2 || this.bossTransition ? 'boss_p2' : 'boss_p1');
+        return;
+      }
+      if (this.bossTransition) {
+        sound.setMusicMood('boss_p2');
+        return;
+      }
+    }
+    sound.setMusicMood('explore');
+  }
+
   public handleResize(): void {
     const parent = this.canvas.parentElement;
-    const w = parent ? parent.clientWidth : window.innerWidth;
-    const h = parent ? parent.clientHeight : window.innerHeight;
+    const rect = parent ? parent.getBoundingClientRect() : this.canvas.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const w = Math.max(1, Math.round(rect.width || vv?.width || window.innerWidth));
+    const h = Math.max(1, Math.round(rect.height || vv?.height || window.innerHeight));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Explicitly lock CSS size to backing buffer aspect ratio so iOS Safari never stretches the canvas
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
     this.canvas.width = Math.max(1, Math.round(w * dpr));
     this.canvas.height = Math.max(1, Math.round(h * dpr));
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1495,10 +1524,12 @@ export class AshlitGameEngine {
     }
     if (this.stoneSparkCooldown > 0) this.stoneSparkCooldown = Math.max(0, this.stoneSparkCooldown - dt);
 
+    this.syncMusicMood();
+
     if (this.screen === 'BONFIRE' || this.screen === 'INVENTORY' || this.screen === 'TITLE') {
       if (this.screen === 'TITLE') {
         this.camX = 115 + Math.sin(this.time * 0.22) * 52;
-        const scale = Math.max(0.75, Math.min(1.4, this.viewH / 580));
+        const scale = this.computeViewScale(this.viewW, this.viewH);
         const logicalH = this.viewH / scale;
         const minCamY = -220;
         const maxCamY = Math.max(0, 845 - logicalH);
@@ -3685,7 +3716,7 @@ export class AshlitGameEngine {
   }
 
   private updateCamera(dt: number): void {
-    const scale = Math.max(0.75, Math.min(1.4, this.viewH / 580));
+    const scale = this.computeViewScale(this.viewW, this.viewH);
     const logicalW = this.viewW / scale;
     const logicalH = this.viewH / scale;
     let targetX = this.px - logicalW * 0.42 + this.pFacing * 52;
@@ -3810,9 +3841,10 @@ export class AshlitGameEngine {
     const cathedralMix = rawMix * rawMix * (3 - 2 * rawMix);
 
     const camYNorm = Math.max(-0.5, Math.min(0.5, (this.camY - 40) / 380));
+    const isWideMobile = w / Math.max(1, h) > 1.85;
     if (this.assets.bg && cathedralMix < 0.995) {
       const bg = this.assets.bg;
-      const bgScale = Math.max(h / bg.height, w / bg.width) * 1.32;
+      const bgScale = Math.max(h / bg.height, w / bg.width) * (isWideMobile ? 1.12 : 1.28);
       const drawW = bg.width * bgScale;
       const drawH = bg.height * bgScale;
       const maxPan = Math.max(1, drawW - w);
@@ -3823,7 +3855,7 @@ export class AshlitGameEngine {
 
     if (this.assets.cathedralBg && cathedralMix > 0.005) {
       const cbg = this.assets.cathedralBg;
-      const cScale = Math.max(h / cbg.height, w / cbg.width) * 1.24;
+      const cScale = Math.max(h / cbg.height, w / cbg.width) * (isWideMobile ? 1.08 : 1.22);
       const cW = cbg.width * cScale;
       const cH = cbg.height * cScale;
       const cMaxPan = Math.max(1, cW - w);
@@ -3903,7 +3935,7 @@ export class AshlitGameEngine {
     }
     ctx.restore();
 
-    const baseScale = Math.max(0.75, Math.min(1.4, h / 580));
+    const baseScale = this.computeViewScale(w, h);
     const scale = baseScale * this.camZoom;
     const shakeAmp = this.shakeTimer > 0 ? this.shakeMag * Math.min(1, this.shakeTimer / 0.16) : 0;
     const shakeX = shakeAmp > 0 ? Math.sin(this.time * 46) * shakeAmp : 0;

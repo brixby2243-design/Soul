@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cloud, CloudOff, Lock, LogIn, LogOut, RotateCcw, Save, Shield, Sparkles, Sword, X } from 'lucide-react';
+import { Cloud, CloudOff, Lock, LogIn, LogOut, Music2, RotateCcw, Save, Shield, Sparkles, Sword, X } from 'lucide-react';
 import { getMaxHp, getMaxMana, getMaxStamina, getWeaponDamage } from '../game/engine';
 import {
   SPELL_DEFS,
@@ -26,6 +26,8 @@ interface InventoryModalProps {
   onClose: () => void;
   showKeyHints: boolean;
   onToggleKeyHints: () => void;
+  musicVolume: number;
+  onChangeMusicVolume: (v: number) => void;
 }
 
 export function InventoryModal({
@@ -42,6 +44,8 @@ export function InventoryModal({
   onClose,
   showKeyHints,
   onToggleKeyHints,
+  musicVolume,
+  onChangeMusicVolume,
 }: InventoryModalProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const spell = SPELL_DEFS[save.attunedSpell];
@@ -239,6 +243,28 @@ export function InventoryModal({
                   </button>
                 </div>
               )}
+            </div>
+
+            <div className="rounded-lg border border-[#9a8e78]/25 bg-[#12141b]/85 px-3 py-2.5 text-[11px] text-[#d6ccb8]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-display text-xs text-amber-200/95">
+                  <Music2 className="h-3.5 w-3.5" />
+                  Музыка собора
+                </span>
+                <span className="tabular-nums text-[11px] text-[#a99f90]">
+                  {Math.round(musicVolume * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={2}
+                value={Math.round(musicVolume * 100)}
+                onChange={(e) => onChangeMusicVolume(Number(e.target.value) / 100)}
+                aria-label="Громкость музыки"
+                className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#2a2c35] accent-amber-400"
+              />
             </div>
 
             <div className="rounded-lg border border-[#9a8e78]/20 bg-[#12141b]/75 p-3 text-[11px] text-[#aba191]">
