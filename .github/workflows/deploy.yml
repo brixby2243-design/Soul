@@ -28,7 +28,7 @@ jobs:
         run: npm install --legacy-peer-deps
 
       - name: Build
-        run: npm run build -- --base=/Soul/
+        run: npm run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
