@@ -198,3 +198,205 @@ export function loadUiButtonIcons(): Promise<UiIconSet> {
   }));
   return cachedPromise;
 }
+
+export interface BarFrameArt {
+  url: string;
+  aspect: number;
+  leftPct: number;
+  rightPct: number;
+  topPct: number;
+  bottomPct: number;
+}
+
+export interface HudArtSet {
+  hpFrame: BarFrameArt;
+  slimFrame: BarFrameArt;
+  bossFrame: BarFrameArt;
+  soulIcon: string;
+  soundOn: string;
+  soundOff: string;
+  menuIcon: string;
+}
+
+const HUD_PLAYER_FRAME_SRC = '/src/assets/images/hud_player_frame_1797934166882.jpg';
+const HUD_SLIM_FRAME_SRC = '/src/assets/images/hud_slim_frame_1797934167499.jpg';
+const HUD_BOSS_FRAME_SRC = '/src/assets/images/hud_boss_frame_1797934167183.jpg';
+const HUD_TOP_ICONS_SRC = '/src/assets/images/hud_top_icons_1797934169394.jpg';
+
+const EMPTY_FRAME: BarFrameArt = {
+  url: '',
+  aspect: 6,
+  leftPct: 12,
+  rightPct: 12,
+  topPct: 24,
+  bottomPct: 24,
+};
+
+function processBarFrame(
+  img: HTMLImageElement,
+  fallback: { leftPct: number; rightPct: number; topPct: number; bottomPct: number },
+  maxWidth: number,
+  tolerance = 22,
+): BarFrameArt {
+  const c = document.createElement('canvas');
+  const scale = Math.min(1, maxWidth / Math.max(1, img.width));
+  c.width = Math.max(1, Math.round(img.width * scale));
+  c.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return { ...EMPTY_FRAME, ...fallback };
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  clearOuterWhite(ctx, c.width, c.height);
+  const cropped = cropAlphaBounds(c, 2);
+  const w = cropped.width;
+  const h = cropped.height;
+  const cctx = cropped.getContext('2d', { willReadFrequently: true });
+  if (!cctx || w < 10 || h < 10) return { ...EMPTY_FRAME, ...fallback };
+
+  // Flood-fill the flat dark interior track starting from center so corner filigree stays crisp on top
+  const imgData = cctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const cx = Math.floor(w / 2);
+  const cy = Math.floor(h / 2);
+  const startP = (cy * w + cx) * 4;
+  const r0 = d[startP];
+  const g0 = d[startP + 1];
+  const b0 = d[startP + 2];
+
+  const visited = new Uint8Array(w * h);
+  const queue = new Int32Array(w * h);
+  let head = 0;
+  let tail = 0;
+
+  let minX = w;
+  let maxX = 0;
+  let minY = h;
+  let maxY = 0;
+
+  const isSlotColor = (idx: number) => {
+    const p = idx * 4;
+    if (d[p + 3] < 200) return false;
+    const dr = Math.abs(d[p] - r0);
+    const dg = Math.abs(d[p + 1] - g0);
+    const db = Math.abs(d[p + 2] - b0);
+    return Math.max(dr, dg, db) <= tolerance && dr + dg + db <= tolerance * 2;
+  };
+
+  if (d[startP + 3] > 200 && Math.max(r0, g0, b0) < 95) {
+    visited[cy * w + cx] = 1;
+    queue[tail++] = cy * w + cx;
+  }
+
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % w;
+    const y = (i - x) / w;
+    d[i * 4 + 3] = 0;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+
+    const nb = [i - 1, i + 1, i - w, i + w];
+    for (let k = 0; k < 4; k++) {
+      const ni = nb[k];
+      if (ni < 0 || ni >= w * h) continue;
+      const nx = ni % w;
+      if (Math.abs(nx - x) > 1) continue;
+      if (visited[ni]) continue;
+      if (!isSlotColor(ni)) continue;
+      visited[ni] = 1;
+      queue[tail++] = ni;
+    }
+  }
+
+  const slotW = maxX - minX + 1;
+  const slotH = maxY - minY + 1;
+  const validSlot = slotW > w * 0.42 && slotH > h * 0.14 && slotH < h * 0.85;
+  if (validSlot) {
+    cctx.putImageData(imgData, 0, 0);
+  }
+
+  return {
+    url: cropped.toDataURL('image/png'),
+    aspect: w / Math.max(1, h),
+    leftPct: validSlot ? (minX / w) * 100 : fallback.leftPct,
+    rightPct: validSlot ? ((w - 1 - maxX) / w) * 100 : fallback.rightPct,
+    topPct: validSlot ? (minY / h) * 100 : fallback.topPct,
+    bottomPct: validSlot ? ((h - 1 - maxY) / h) * 100 : fallback.bottomPct,
+  };
+}
+
+let cachedHudPromise: Promise<HudArtSet> | null = null;
+
+export function loadHudArt(): Promise<HudArtSet> {
+  if (cachedHudPromise) return cachedHudPromise;
+  cachedHudPromise = (async () => {
+    const [playerImg, slimImg, bossImg, iconsImg] = await Promise.all([
+      loadImg(HUD_PLAYER_FRAME_SRC),
+      loadImg(HUD_SLIM_FRAME_SRC),
+      loadImg(HUD_BOSS_FRAME_SRC),
+      loadImg(HUD_TOP_ICONS_SRC),
+    ]);
+
+    const hpFrame = processBarFrame(
+      playerImg,
+      { leftPct: 14.5, rightPct: 14.5, topPct: 24, bottomPct: 24 },
+      560,
+      14,
+    );
+    const slimFrame = processBarFrame(
+      slimImg,
+      { leftPct: 8.5, rightPct: 8.5, topPct: 25, bottomPct: 25 },
+      460,
+      18,
+    );
+    const bossFrame = processBarFrame(
+      bossImg,
+      { leftPct: 15, rightPct: 15, topPct: 39, bottomPct: 39 },
+      860,
+      20,
+    );
+
+    const cellW = iconsImg.width / 4;
+    const cellH = iconsImg.height;
+    const extractIcon = (col: number): string => {
+      const c = document.createElement('canvas');
+      const sw = Math.round(cellW);
+      const sh = Math.round(cellH);
+      c.width = sw;
+      c.height = sh;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return '';
+      ctx.drawImage(iconsImg, col * cellW, 0, cellW, cellH, 0, 0, sw, sh);
+      clearOuterWhite(ctx, sw, sh);
+      const cropped = cropAlphaBounds(c, 3);
+      const out = document.createElement('canvas');
+      const maxD = 128;
+      const sc = Math.min(1, maxD / Math.max(cropped.width, cropped.height));
+      out.width = Math.max(1, Math.round(cropped.width * sc));
+      out.height = Math.max(1, Math.round(cropped.height * sc));
+      const octx = out.getContext('2d');
+      if (octx) octx.drawImage(cropped, 0, 0, out.width, out.height);
+      return out.toDataURL('image/png');
+    };
+
+    return {
+      hpFrame,
+      slimFrame,
+      bossFrame,
+      soulIcon: extractIcon(0),
+      soundOn: extractIcon(1),
+      soundOff: extractIcon(2),
+      menuIcon: extractIcon(3),
+    };
+  })().catch(() => ({
+    hpFrame: EMPTY_FRAME,
+    slimFrame: EMPTY_FRAME,
+    bossFrame: EMPTY_FRAME,
+    soulIcon: '',
+    soundOn: '',
+    soundOff: '',
+    menuIcon: '',
+  }));
+  return cachedHudPromise;
+}

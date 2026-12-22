@@ -11,17 +11,27 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { BonfireMenu } from './components/BonfireMenu';
+import { IllustratedBar } from './components/HudFrames';
 import { InventoryModal } from './components/InventoryModal';
 import { TouchControls } from './components/TouchControls';
 import { sound } from './game/audio';
 import { AshlitGameEngine, getMaxHp, getMaxMana, getMaxStamina } from './game/engine';
 import {
+  loadHudArt,
+  loadUiButtonIcons,
+  type HudArtSet,
+  type UiIconSet,
+} from './game/uiIcons';
+import {
+  DEFAULT_GEAR_STATE,
   DEFAULT_SAVE_DATA,
   type BonfireId,
   type GameScreen,
   type HudSnapshot,
   type PlayerSaveData,
   type SpellId,
+  type TalismanId,
+  type WeaponId,
 } from './game/types';
 import {
   auth,
@@ -87,16 +97,20 @@ const INITIAL_HUD: HudSnapshot = {
   activeBanner: null,
   bossActive: false,
   bossName: 'Арбитр Пепла',
-  bossHp: 1150,
-  bossMaxHp: 1150,
-  bossHpGhost: 1150,
+  bossHp: 1250,
+  bossMaxHp: 1250,
+  bossHpGhost: 1250,
   bossStagger: 0,
-  bossMaxStagger: 145,
+  bossMaxStagger: 150,
   bossStaggered: false,
   bossPhase: 1,
+  bossTransitioning: false,
+  bossDying: false,
   regionName: 'Пепельный готический мост',
   saveData: DEFAULT_SAVE_DATA,
   canFastTravel: false,
+  activeZone: 'bridge',
+  gear: DEFAULT_GEAR_STATE,
 };
 
 export default function App() {
@@ -113,6 +127,21 @@ export default function App() {
   const [dismissRotate, setDismissRotate] = useState(false);
   const [confirmTitleReset, setConfirmTitleReset] = useState(false);
   const [showKeyHints, setShowKeyHints] = useState<boolean>(() => readKeyHintsPref());
+  const [hudArt, setHudArt] = useState<HudArtSet | null>(null);
+  const [uiIcons, setUiIcons] = useState<UiIconSet | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void loadHudArt().then((art) => {
+      if (alive) setHudArt(art);
+    });
+    void loadUiButtonIcons().then((set) => {
+      if (alive) setUiIcons(set);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const handleToggleKeyHints = useCallback(() => {
     setShowKeyHints((prev) => {
@@ -335,71 +364,95 @@ export default function App() {
       {/* Active Gameplay HUD */}
       {screen === 'PLAYING' && (
         <>
-          {/* Top-Left: Estus Orb + HP / Stamina / Focus Bars + Souls */}
-          <div className="pointer-events-none fixed left-3 top-3 z-20 flex items-start gap-2.5 sm:left-5 sm:top-4">
-            {/* Estus Orb Badge */}
-            <div className="relative flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-full border-2 border-[#b79d72]/80 bg-gradient-to-b from-[#2f2311] to-[#120e08] shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
-              <FlaskConical
-                className={`h-6 w-6 sm:h-7 sm:w-7 ${
-                  hud.estusCount > 0 ? 'text-amber-300' : 'text-[#5b564e]'
-                }`}
-              />
-              <span className="absolute -bottom-1 -right-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-[#d6b67d]/80 bg-[#181209] px-1 text-[10px] font-bold text-amber-100 tabular-nums">
+          {/* Top-Left: Illustrated Estus Medallion + Forged-Iron HP / Stamina / Focus Bars + Souls */}
+          <div className="pointer-events-none fixed left-2 top-2 z-20 flex items-start gap-1.5 sm:left-4 sm:top-3 sm:gap-2">
+            {/* Estus Flask Medallion */}
+            <div className="relative flex h-[var(--hud-estus)] w-[var(--hud-estus)] shrink-0 items-center justify-center">
+              {uiIcons?.estus ? (
+                <img
+                  src={uiIcons.estus}
+                  alt=""
+                  draggable={false}
+                  className={`h-full w-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] ${
+                    hud.estusCount > 0 ? '' : 'opacity-60 grayscale'
+                  }`}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-[#b79d72]/80 bg-gradient-to-b from-[#2f2311] to-[#120e08] shadow-[0_4px_16px_rgba(0,0,0,0.85)]">
+                  <FlaskConical
+                    className={`h-5 w-5 ${
+                      hud.estusCount > 0 ? 'text-amber-300' : 'text-[#5b564e]'
+                    }`}
+                  />
+                </div>
+              )}
+              <span className="absolute -bottom-0.5 -right-0.5 flex h-[var(--hud-estus-badge)] min-w-[var(--hud-estus-badge)] items-center justify-center rounded-full border border-[#d6b67d]/85 bg-[#181209]/95 px-0.5 text-[length:var(--hud-estus-font)] font-bold text-amber-100 tabular-nums shadow">
                 {hud.estusCount}
               </span>
             </div>
 
-            <div className="flex flex-col gap-1 pt-0.5">
-              {/* HP Bar */}
-              <div className="relative h-3.5 w-40 sm:w-52 overflow-hidden rounded-sm border border-[#9e8e72]/65 bg-[#120e0f]/90 shadow">
-                <div
-                  className="absolute inset-y-0 left-0 bg-amber-300/80 transition-[width] duration-150"
-                  style={{ width: `${hpGhostPct}%` }}
-                />
-                <div
-                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#7f1d1d] via-[#b91c1c] to-[#dc4c3e]"
-                  style={{ width: `${hpPct}%` }}
-                />
-              </div>
+            <div className="flex flex-col gap-[2px] pt-0.5">
+              {/* HP Illustrated Bar */}
+              <IllustratedBar
+                frame={hudArt?.hpFrame}
+                pct={hpPct}
+                ghostPct={hpGhostPct}
+                fillClass="bg-gradient-to-r from-[#7f1d1d] via-[#b91c1c] to-[#dc4c3e]"
+                className="w-[var(--hud-hp-w)]"
+                fallbackClassName="h-3 border border-[#9e8e72]/65 rounded-sm"
+              />
 
-              {/* Stamina Bar */}
-              <div className="relative h-2.5 w-32 sm:w-44 overflow-hidden rounded-sm border border-[#9e8e72]/55 bg-[#0e130f]/90">
-                <div
-                  className={`absolute inset-y-0 left-0 ${
-                    hud.staminaExhausted
-                      ? 'bg-[#64748b]'
-                      : 'bg-gradient-to-r from-[#1f5e3b] via-[#348a57] to-[#52b878]'
-                  }`}
-                  style={{ width: `${stamPct}%` }}
-                />
-              </div>
+              {/* Stamina Illustrated Bar */}
+              <IllustratedBar
+                frame={hudArt?.slimFrame}
+                pct={stamPct}
+                fillClass={
+                  hud.staminaExhausted
+                    ? 'bg-[#64748b]'
+                    : 'bg-gradient-to-r from-[#1f5e3b] via-[#348a57] to-[#52b878]'
+                }
+                trackBgClass="bg-[#0e130f]/92"
+                className="ml-1 w-[var(--hud-stam-w)]"
+                fallbackClassName="h-2.5 border border-[#9e8e72]/55 rounded-sm"
+              />
 
-              {/* Focus / Mana Bar */}
-              <div className="relative h-2 w-28 sm:w-36 overflow-hidden rounded-sm border border-[#9e8e72]/50 bg-[#0d111a]/90">
-                <div
-                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#1e3a5f] via-[#2b6cb0] to-[#63b3ed]"
-                  style={{ width: `${manaPct}%` }}
-                />
-              </div>
+              {/* Focus / Mana Illustrated Bar */}
+              <IllustratedBar
+                frame={hudArt?.slimFrame}
+                pct={manaPct}
+                fillClass="bg-gradient-to-r from-[#1e3a5f] via-[#2b6cb0] to-[#63b3ed]"
+                trackBgClass="bg-[#0d111a]/92"
+                className="ml-1 w-[var(--hud-mana-w)]"
+                fallbackClassName="h-2 border border-[#9e8e72]/50 rounded-sm"
+              />
 
               {/* Souls Counter + Status Effects */}
-              <div className="mt-0.5 flex items-center gap-3 text-xs font-semibold text-[#f1e6d2]">
-                <span className="flex items-center gap-1.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] tabular-nums">
-                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-gradient-to-br from-purple-200 to-purple-500 shadow-[0_0_8px_rgba(192,132,252,0.85)]" />
+              <div className="ml-1 mt-0.5 flex items-center gap-2 text-[length:var(--hud-soul-font)] font-semibold text-[#f1e6d2]">
+                <span className="flex items-center gap-1 drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] tabular-nums">
+                  {hudArt?.soulIcon ? (
+                    <img
+                      src={hudArt.soulIcon}
+                      alt=""
+                      draggable={false}
+                      className="h-[var(--hud-soul-icon)] w-[var(--hud-soul-icon)] object-contain drop-shadow-[0_2px_6px_rgba(168,85,247,0.55)]"
+                    />
+                  ) : (
+                    <span className="inline-block h-2.5 w-2.5 rounded-full bg-gradient-to-br from-purple-200 to-purple-500 shadow-[0_0_8px_rgba(192,132,252,0.85)]" />
+                  )}
                   {hud.souls.toLocaleString('ru-RU')}
                 </span>
                 {hud.isBurned && (
-                  <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase text-orange-300">
-                    <Flame className="h-3 w-3" /> Огонь
+                  <span className="flex items-center gap-0.5 text-[9px] font-bold tracking-wider uppercase text-orange-300">
+                    <Flame className="h-2.5 w-2.5" /> Огонь
                   </span>
                 )}
                 {hud.wardActive && (
-                  <span className="flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase text-sky-200">
-                    <Shield className="h-3 w-3" /> Покров
+                  <span className="flex items-center gap-0.5 text-[9px] font-bold tracking-wider uppercase text-sky-200">
+                    <Shield className="h-2.5 w-2.5" /> Покров
                   </span>
                 )}
                 {hud.staminaExhausted && (
-                  <span className="text-[10px] font-bold tracking-wider uppercase text-slate-300">
+                  <span className="text-[9px] font-bold tracking-wider uppercase text-slate-300">
                     Истощён
                   </span>
                 )}
@@ -407,35 +460,56 @@ export default function App() {
             </div>
           </div>
 
-          {/* Top-Center: Boss Health Bar & Crumbling Amber Stagger Meter */}
+          {/* Top-Center: Ornate Gothic Boss Health Bar & Amber Stagger Meter */}
           {hud.bossActive && (
-            <div className="pointer-events-none fixed left-1/2 top-3 z-20 flex w-[46%] max-w-md -translate-x-1/2 flex-col items-center sm:top-4">
-              <div className="mb-1 flex items-baseline gap-2">
-                <h2 className="font-display text-sm sm:text-base tracking-wide text-[#f6ead3] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+            <div className="pointer-events-none fixed left-1/2 top-2 z-20 flex w-[var(--hud-boss-w)] -translate-x-1/2 flex-col items-center sm:top-3">
+              <div className="mb-0.5 flex items-center gap-2">
+                <h2 className="font-display text-[length:var(--hud-boss-title)] tracking-wide text-[#f6ead3] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] whitespace-nowrap">
                   {hud.bossName}
                 </h2>
+                <div className="flex items-center gap-1" aria-label="Фазы босса">
+                  <span
+                    className={`inline-block h-2 w-2 rotate-45 border transition-all duration-500 ${
+                      hud.bossPhase === 1 && !hud.bossTransitioning && !hud.bossDying
+                        ? 'border-amber-300/90 bg-gradient-to-br from-amber-300 to-[#b82520] shadow-[0_0_8px_rgba(249,115,22,0.75)]'
+                        : 'border-[#7a6d59]/55 bg-[#1a1513]/85'
+                    }`}
+                  />
+                  <span
+                    className={`inline-block h-2 w-2 rotate-45 border transition-all duration-500 ${
+                      hud.bossDying
+                        ? 'border-[#7a6d59]/55 bg-[#1a1513]/85'
+                        : hud.bossPhase === 2
+                          ? 'border-yellow-200 bg-gradient-to-br from-yellow-200 via-amber-400 to-orange-500 shadow-[0_0_10px_rgba(251,191,36,0.9)]'
+                          : 'border-amber-300/90 bg-gradient-to-br from-amber-300 to-[#b82520] shadow-[0_0_8px_rgba(249,115,22,0.75)]'
+                    }`}
+                  />
+                </div>
                 {hud.bossPhase === 2 && (
-                  <span className="text-[10px] font-semibold tracking-wider uppercase text-amber-300">
-                    Фаза II
+                  <span className="text-[9px] font-semibold tracking-wider uppercase text-amber-300 whitespace-nowrap">
+                    II
                   </span>
                 )}
               </div>
 
-              {/* Boss HP Bar */}
-              <div className="relative h-3.5 w-full overflow-hidden rounded-sm border border-[#b5a07a]/80 bg-[#120d0e]/92 shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-                <div
-                  className="absolute inset-y-0 left-0 bg-amber-300/75"
-                  style={{ width: `${bossGhostPct}%` }}
-                />
-                <div
-                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#6d1414] via-[#b82520] to-[#f97316]"
-                  style={{ width: `${bossHpPct}%` }}
-                />
-              </div>
+              {/* Illustrated Cathedral Boss HP Bar */}
+              <IllustratedBar
+                frame={hudArt?.bossFrame}
+                pct={bossHpPct}
+                ghostPct={bossGhostPct}
+                fillClass={
+                  hud.bossPhase === 2
+                    ? 'bg-gradient-to-r from-[#9a2a10] via-[#ea580c] to-[#facc15]'
+                    : 'bg-gradient-to-r from-[#6d1414] via-[#b82520] to-[#f97316]'
+                }
+                ghostClass="bg-amber-300/75"
+                className="-my-1.5 w-full"
+                fallbackClassName="h-3.5 border border-[#b5a07a]/80 rounded-sm"
+              />
 
               {/* Crumbling Amber Stagger / Poise Meter */}
-              <div className="mt-1.5 flex w-[78%] items-center gap-1.5">
-                <div className="relative h-2 flex-1 overflow-hidden rounded-sm border border-amber-400/55 bg-[#19130c]/90">
+              <div className="mt-0.5 flex w-[68%] items-center gap-1">
+                <div className="relative h-1.5 flex-1 overflow-hidden rounded-sm border border-amber-400/55 bg-[#19130c]/92">
                   <div
                     className={`h-full transition-[width] duration-100 ${
                       hud.bossStaggered
@@ -446,39 +520,63 @@ export default function App() {
                   />
                 </div>
                 <Shield
-                  className={`h-3.5 w-3.5 shrink-0 ${
+                  className={`h-3 w-3 shrink-0 ${
                     hud.bossStaggered ? 'text-yellow-200' : 'text-amber-400/80'
                   }`}
                 />
               </div>
               {hud.bossStaggered && (
-                <span className="mt-0.5 font-display text-[11px] tracking-widest uppercase text-yellow-200 drop-shadow">
-                  Оглушён · Бей для КРИТА
+                <span className="mt-0.5 font-display text-[9px] tracking-widest uppercase text-yellow-200 drop-shadow whitespace-nowrap">
+                  Оглушён · КРИТ
                 </span>
               )}
             </div>
           )}
 
-          {/* Top-Right Compact Utilities */}
-          <div className="fixed right-3 top-3 z-20 flex items-center gap-2 sm:right-5 sm:top-4">
+          {/* Top-Right Compact Illustrated Medallion Utilities */}
+          <div className="fixed right-2 top-2 z-20 flex items-center gap-1.5 sm:right-4 sm:top-3 sm:gap-2">
             <button
               type="button"
               onClick={handleToggleMute}
-              className="gothic-button flex h-10 w-10 items-center justify-center rounded-lg"
+              className="relative flex h-[var(--hud-util-btn)] w-[var(--hud-util-btn)] items-center justify-center rounded-full transition-transform active:scale-90"
               aria-label={muted ? 'Включить звук' : 'Выключить звук'}
             >
-              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+              {hudArt?.soundOn && hudArt?.soundOff ? (
+                <img
+                  src={muted ? hudArt.soundOff : hudArt.soundOn}
+                  alt=""
+                  draggable={false}
+                  className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.88)]"
+                />
+              ) : (
+                <span className="gothic-button flex h-full w-full items-center justify-center rounded-full">
+                  {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                </span>
+              )}
             </button>
             <button
               type="button"
               onClick={() => engineRef.current?.setScreen('INVENTORY')}
-              className="gothic-button relative flex h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-display"
+              className="relative flex h-[var(--hud-util-btn)] w-[var(--hud-util-btn)] items-center justify-center rounded-full transition-transform active:scale-90"
               aria-label="Открыть инвентарь и сохранения"
             >
-              {user && <Cloud className="h-3.5 w-3.5 text-amber-300" />}
-              <Menu className="h-4 w-4" />
+              {hudArt?.menuIcon ? (
+                <img
+                  src={hudArt.menuIcon}
+                  alt=""
+                  draggable={false}
+                  className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.88)]"
+                />
+              ) : (
+                <span className="gothic-button flex h-full w-full items-center justify-center rounded-full">
+                  <Menu className="h-4 w-4" />
+                </span>
+              )}
+              {user && (
+                <Cloud className="pointer-events-none absolute -bottom-0.5 -left-0.5 h-3 w-3 text-amber-300 drop-shadow-[0_1px_4px_rgba(0,0,0,1)]" />
+              )}
               {showKeyHints && (
-                <span className="pointer-events-none rounded border border-[#c2ac82]/55 bg-[#0c0d13]/90 px-1 py-[1px] font-mono text-[8.5px] font-semibold leading-none text-[#f2e5cb]">
+                <span className="hud-keycap pointer-events-none absolute -bottom-1 -right-0.5 rounded border border-[#c2ac82]/60 bg-[#0c0d13]/92 px-1 py-[1px] font-mono text-[8px] font-semibold leading-none text-[#f2e5cb]">
                   Esc
                 </span>
               )}
@@ -672,9 +770,12 @@ export default function App() {
       {screen === 'BONFIRE' && (
         <BonfireMenu
           save={hud.saveData}
+          gear={hud.gear}
           onLevelUp={(stat) => engineRef.current?.levelUpStat(stat)}
           onTravel={(bfId: BonfireId) => engineRef.current?.fastTravelTo(bfId)}
           onAttune={(spell: SpellId) => engineRef.current?.attuneSpell(spell)}
+          onEquipWeapon={(id: WeaponId) => engineRef.current?.equipWeapon(id)}
+          onToggleTalisman={(id: TalismanId) => engineRef.current?.toggleTalisman(id)}
           onReinforceEstus={() => engineRef.current?.reinforceEstus()}
           onLeave={() => engineRef.current?.setScreen('PLAYING')}
         />
@@ -684,8 +785,11 @@ export default function App() {
       {screen === 'INVENTORY' && (
         <InventoryModal
           save={hud.saveData}
+          gear={hud.gear}
           user={user}
           cloudStatus={cloudStatus}
+          onEquipWeapon={(id: WeaponId) => engineRef.current?.equipWeapon(id)}
+          onToggleTalisman={(id: TalismanId) => engineRef.current?.toggleTalisman(id)}
           onSignIn={handleSignIn}
           onSignOut={handleSignOut}
           onManualSave={handleManualSave}

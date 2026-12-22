@@ -6,6 +6,7 @@ import {
   Map as MapIcon,
   Shield,
   Sparkles,
+  Sword,
   TrendingUp,
   X,
 } from 'lucide-react';
@@ -21,18 +22,26 @@ import {
 import {
   BONFIRES,
   SPELL_DEFS,
+  TALISMAN_DEFS,
+  WEAPON_DEFS,
   type BonfireId,
+  type GearState,
   type PlayerSaveData,
   type SpellId,
+  type TalismanId,
+  type WeaponId,
 } from '../game/types';
 
-type BonfireTab = 'level' | 'travel' | 'spells' | 'estus';
+type BonfireTab = 'level' | 'travel' | 'spells' | 'gear' | 'estus';
 
 interface BonfireMenuProps {
   save: PlayerSaveData;
+  gear: GearState;
   onLevelUp: (stat: 'vigor' | 'endurance' | 'strength' | 'mind') => void;
   onTravel: (bonfireId: BonfireId) => void;
   onAttune: (spell: SpellId) => void;
+  onEquipWeapon: (id: WeaponId) => void;
+  onToggleTalisman: (id: TalismanId) => void;
   onReinforceEstus: () => void;
   onLeave: () => void;
 }
@@ -46,14 +55,18 @@ const BIOME_NODES = [
 
 export function BonfireMenu({
   save,
+  gear,
   onLevelUp,
   onTravel,
   onAttune,
+  onEquipWeapon,
+  onToggleTalisman,
   onReinforceEstus,
   onLeave,
 }: BonfireMenuProps) {
   const [tab, setTab] = useState<BonfireTab>('level');
   const [selectedBonfire, setSelectedBonfire] = useState<BonfireId>(save.bonfireId);
+  const wDef = WEAPON_DEFS[gear.equippedWeapon];
 
   const levelCost = getLevelUpCost(save.level);
   const estusCost = getEstusUpgradeCost(save.estusLevel);
@@ -85,7 +98,7 @@ export function BonfireMenu({
       key: 'strength',
       label: 'Сила',
       value: save.strength,
-      effect: `Атака ${getWeaponDamage(save.strength)} → ${getWeaponDamage(save.strength + 1)}`,
+      effect: `Атака ${Math.round(getWeaponDamage(save.strength) * wDef.dmgMul)} → ${Math.round(getWeaponDamage(save.strength + 1) * wDef.dmgMul)}`,
     },
     {
       key: 'mind',
@@ -304,6 +317,125 @@ export function BonfireMenu({
             </div>
           )}
 
+          {tab === 'gear' && (
+            <div className="space-y-4">
+              <div>
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="font-display text-xs tracking-wider uppercase text-amber-200">
+                    Оружие
+                  </h3>
+                  <span className="text-[11px] text-[#9e9485] tabular-nums">
+                    Найдено: {gear.unlockedWeapons.length} / 3
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {(Object.keys(WEAPON_DEFS) as WeaponId[]).map((id) => {
+                    const def = WEAPON_DEFS[id];
+                    const unlocked = gear.unlockedWeapons.includes(id);
+                    const equipped = gear.equippedWeapon === id;
+                    const estAtk = Math.round(getWeaponDamage(save.strength) * def.dmgMul);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => onEquipWeapon(id)}
+                        className={`flex flex-col justify-between rounded-lg border p-3 text-left transition-colors ${
+                          equipped
+                            ? 'border-amber-400/80 bg-amber-500/15'
+                            : unlocked
+                              ? 'border-[#9a8e78]/30 bg-[#12141b]/85 hover:border-[#d6c29d]/60'
+                              : 'border-[#5c574d]/25 bg-[#101116]/75 opacity-60 cursor-not-allowed'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-display text-xs text-[#f4ead7]">{def.name}</span>
+                            {unlocked ? (
+                              <span className="text-[10px] font-semibold text-amber-300 tabular-nums whitespace-nowrap">
+                                АТК {estAtk}
+                              </span>
+                            ) : (
+                              <Lock className="h-3.5 w-3.5 shrink-0 text-[#7d766b]" />
+                            )}
+                          </div>
+                          <p className="mt-1.5 text-[11px] leading-snug text-[#aba090]">
+                            {unlocked ? def.summary : def.unlockHint}
+                          </p>
+                        </div>
+                        <span
+                          className={`mt-2.5 text-[10px] font-semibold ${
+                            equipped
+                              ? 'text-amber-200'
+                              : unlocked
+                                ? 'text-[#9d9384]'
+                                : 'text-[#6c665d]'
+                          }`}
+                        >
+                          {equipped ? 'Надето' : unlocked ? 'Выбрать' : 'Заперто'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="border-t border-[#9a8e78]/20 pt-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="font-display text-xs tracking-wider uppercase text-sky-200">
+                    Талисманы
+                  </h3>
+                  <span className="text-[11px] text-[#9e9485] tabular-nums">
+                    Слоты: {gear.equippedTalismans.length} / 2
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {(Object.keys(TALISMAN_DEFS) as TalismanId[]).map((id) => {
+                    const def = TALISMAN_DEFS[id];
+                    const unlocked = gear.unlockedTalismans.includes(id);
+                    const equipped = gear.equippedTalismans.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => onToggleTalisman(id)}
+                        className={`flex items-start justify-between gap-3 rounded-lg border p-3 text-left transition-colors ${
+                          equipped
+                            ? 'border-sky-400/75 bg-sky-500/15'
+                            : unlocked
+                              ? 'border-[#9a8e78]/30 bg-[#12141b]/85 hover:border-[#d6c29d]/60'
+                              : 'border-[#5c574d]/25 bg-[#101116]/75 opacity-60 cursor-not-allowed'
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-display text-xs text-[#f4ead7]">{def.name}</span>
+                            {!unlocked && <Lock className="h-3 w-3 text-[#7d766b]" />}
+                          </div>
+                          <p className="mt-1 text-[11px] leading-snug text-[#aba090]">
+                            {unlocked ? def.summary : def.unlockHint}
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 text-[10px] font-semibold whitespace-nowrap ${
+                            equipped
+                              ? 'text-sky-200'
+                              : unlocked
+                                ? 'text-[#9d9384]'
+                                : 'text-[#6c665d]'
+                          }`}
+                        >
+                          {equipped ? 'Активен' : unlocked ? 'Надеть' : 'Заперт'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
           {tab === 'estus' && (
             <div className="flex flex-col items-center justify-center gap-4 py-3 text-center">
               <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-400/70 bg-amber-500/15 shadow-[0_0_24px_rgba(245,158,11,0.3)]">
@@ -336,12 +468,13 @@ export function BonfireMenu({
           )}
         </div>
 
-        {/* Bottom Bonfire Navigation Tabs matching reference sheet */}
-        <div className="grid grid-cols-5 gap-1.5 border-t border-[#9a8e78]/30 bg-[#101116] p-2.5">
+        {/* Bottom Bonfire Navigation Tabs */}
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 border-t border-[#9a8e78]/30 bg-[#101116] p-2.5">
           {[
             { id: 'level' as const, label: 'Уровень', icon: TrendingUp },
             { id: 'travel' as const, label: 'Карта', icon: MapIcon },
             { id: 'spells' as const, label: 'Магия', icon: Sparkles },
+            { id: 'gear' as const, label: 'Снаряжение', icon: Sword },
             { id: 'estus' as const, label: 'Эстус', icon: FlaskConical },
           ].map((item) => {
             const Icon = item.icon;

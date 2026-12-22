@@ -33,7 +33,39 @@ export type PropKey =
   | 'ruinArch'
   | 'ruinRubble'
   | 'gateAmber'
-  | 'gateBlue';
+  | 'gateBlue'
+  | 'trimCoping'
+  | 'trimCorbel'
+  | 'trimGrate'
+  | 'trimPlinth'
+  | 'wallSconce'
+  | 'altarPlinth'
+  | 'bronzeBell'
+  | 'buttressPilaster'
+  | 'slabIntact'
+  | 'slabCracked'
+  | 'slabMossy'
+  | 'slabMarble'
+  | 'parapetIntact'
+  | 'parapetBroken'
+  | 'parapetBreach'
+  | 'parapetIron'
+  | 'statueWeeping'
+  | 'statueKnight'
+  | 'graveStone'
+  | 'memorialStele'
+  | 'fallenGreatsword'
+  | 'fallenHalberd'
+  | 'bannerCrimson'
+  | 'bannerBlue'
+  | 'propBarrels'
+  | 'propCrates'
+  | 'propUrns'
+  | 'propBones'
+  | 'rubbleShards'
+  | 'rubbleColumn'
+  | 'rootsHanging'
+  | 'rootsCorner';
 
 export interface ProcessedSprite {
   canvas: HTMLCanvasElement;
@@ -80,6 +112,22 @@ export interface SpriteBank {
   bossDelayedSlam: SpriteFrame[];
   bossSpinCombo: SpriteFrame[];
   bossRefH: number;
+
+  // Phase 2: Dual Flaming Sword Arbiter
+  bossP2Idle: SpriteFrame[];
+  bossP2Walk: SpriteFrame[];
+  bossP2Roar: SpriteFrame[];
+  bossP2Stagger: SpriteFrame[];
+  bossP2Dead: SpriteFrame[];
+  bossP2CrossWindup: SpriteFrame[];
+  bossP2CrossSlash: SpriteFrame[];
+  bossP2WhirlWindup: SpriteFrame[];
+  bossP2WhirlDash: SpriteFrame[];
+  bossP2JumpLaunch: SpriteFrame[];
+  bossP2JumpDive: SpriteFrame[];
+  bossP2JumpImpact: SpriteFrame[];
+  bossP2Recover: SpriteFrame[];
+  bossP2RefH: number;
 
   footmanIdle: SpriteFrame[];
   footmanWalk: SpriteFrame[];
@@ -136,9 +184,16 @@ export interface SpriteBank {
 
   // Hand-drawn weapon, projectile & magic sprites
   projBolt: SpriteFrame | null;
+  projBoltIron: SpriteFrame | null;
+  projBoltVolley: SpriteFrame | null;
+  projBoltRetreat: SpriteFrame | null;
   projCinderBolt: SpriteFrame | null;
   projEmberWave: SpriteFrame | null;
   projBossWave: SpriteFrame | null;
+  projBossXWave: SpriteFrame | null;
+  fxBossPillar: SpriteFrame | null;
+  fxLavaFissure: SpriteFrame | null;
+  fxVolcanoErupt: SpriteFrame | null;
   fxWardSigil: SpriteFrame | null;
   fxParryCrescent: SpriteFrame | null;
   fxSpearThrust: SpriteFrame | null;
@@ -150,6 +205,12 @@ export interface GameAssets {
   cathedralBg: HTMLImageElement | null;
   stonePattern: CanvasPattern | null;
   stoneCanvas: HTMLCanvasElement | null;
+  cryptPattern: CanvasPattern | null;
+  cryptCanvas: HTMLCanvasElement | null;
+  towerPattern: CanvasPattern | null;
+  towerCanvas: HTMLCanvasElement | null;
+  cathedralPattern: CanvasPattern | null;
+  cathedralCanvas: HTMLCanvasElement | null;
   props: Partial<Record<PropKey, ProcessedSprite>>;
   sprites: SpriteBank;
   ready: boolean;
@@ -158,6 +219,9 @@ export interface GameAssets {
 export const BG_SRC = '/src/assets/images/bg_ashlit_bridge_1797619067218.jpg';
 export const CATHEDRAL_BG_SRC = '/src/assets/images/asset_cathedral_arena_bg_1797669719841.jpg';
 export const STONE_TEX_SRC = '/src/assets/images/tex_gothic_stone_bridge_1797620516657.jpg';
+export const CRYPT_TEX_SRC = '/src/assets/images/tex_zone_crypt_1797912928256.jpg';
+export const TOWER_TEX_SRC = '/src/assets/images/tex_zone_tower_1797912928536.jpg';
+export const CATHEDRAL_TEX_SRC = '/src/assets/images/tex_zone_cathedral_1797912928950.jpg';
 
 const NEW_PROP_SRCS = {
   fogPortal: '/src/assets/images/asset_fog_portal_1797669717269.jpg',
@@ -168,6 +232,15 @@ const NEW_PROP_SRCS = {
   labyrinthRuins: '/src/assets/images/prop_labyrinth_ruins_1797670630181.jpg',
   labyrinthGates: '/src/assets/images/prop_labyrinth_gates_1797750556222.jpg',
   projectilesMagic: '/src/assets/images/sheet_projectiles_magic_1797750547787.jpg',
+  projectilesV2: '/src/assets/images/sheet_projectiles_v2_1797912931970.jpg',
+  platformTrimKit: '/src/assets/images/prop_platform_trim_kit_1797912930497.jpg',
+  archDetails: '/src/assets/images/prop_arch_details_1797912931850.jpg',
+  deckSlabs: '/src/assets/images/sheet_deck_slabs_1797914322697.jpg',
+  parapetsV2: '/src/assets/images/sheet_parapets_v2_1797914324063.jpg',
+  statuesGraves: '/src/assets/images/sheet_statues_graves_1797914324954.jpg',
+  fallenBanners: '/src/assets/images/sheet_fallen_banners_1797914326331.jpg',
+  clutterCrypt: '/src/assets/images/sheet_clutter_crypt_1797914327308.jpg',
+  rubbleRoots: '/src/assets/images/sheet_rubble_roots_1797914326582.jpg',
   weaponFxIcons: '/src/assets/images/sheet_weapon_fx_icons_1797750549585.jpg',
 };
 
@@ -207,11 +280,14 @@ const PROP_SOURCES: Partial<Record<PropKey, { src: string; maxDim: number; minIn
 const SHEET_SRCS = {
   knightMotion: '/src/assets/images/sheet_knight_motion_1797621339020.jpg',
   knightCombat: '/src/assets/images/sheet_knight_combat_1797621341647.jpg',
-  bossArbiter: '/src/assets/images/sheet_boss_arbiter_1797621341835.jpg',
+  bossP1Core: '/src/assets/images/boss_p1_core_1797932524002.jpg',
+  bossP1Attacks: '/src/assets/images/boss_p1_attacks_1797932524184.jpg',
+  bossP2Core: '/src/assets/images/boss_p2_core_1797932525978.jpg',
+  bossP2Attacks: '/src/assets/images/boss_p2_attacks_1797932527869.jpg',
+  bossP2Fx: '/src/assets/images/boss_p2_fx_1797932526644.jpg',
   enemiesHumanoid: '/src/assets/images/sheet_enemies_humanoid_1797621342832.jpg',
   cinderHound: '/src/assets/images/sheet_cinder_hound_1797621343102.jpg',
   worldVfx: '/src/assets/images/sheet_world_vfx_1797621343430.jpg',
-  bossExtra: '/src/assets/images/sheet_boss_match_extra_1797750555906.jpg',
   footmanExtra: '/src/assets/images/sheet_footman_extra_1797670628812.jpg',
   xbowExtra: '/src/assets/images/sheet_xbow_match_extra_1797750553340.jpg',
   houndExtra: '/src/assets/images/sheet_hound_match_extra_1797750554726.jpg',
@@ -248,6 +324,21 @@ export function createEmptySpriteBank(): SpriteBank {
     bossDelayedSlam: [],
     bossSpinCombo: [],
     bossRefH: 220,
+
+    bossP2Idle: [],
+    bossP2Walk: [],
+    bossP2Roar: [],
+    bossP2Stagger: [],
+    bossP2Dead: [],
+    bossP2CrossWindup: [],
+    bossP2CrossSlash: [],
+    bossP2WhirlWindup: [],
+    bossP2WhirlDash: [],
+    bossP2JumpLaunch: [],
+    bossP2JumpDive: [],
+    bossP2JumpImpact: [],
+    bossP2Recover: [],
+    bossP2RefH: 220,
 
     footmanIdle: [],
     footmanWalk: [],
@@ -303,9 +394,16 @@ export function createEmptySpriteBank(): SpriteBank {
     vfxSparks: null,
 
     projBolt: null,
+    projBoltIron: null,
+    projBoltVolley: null,
+    projBoltRetreat: null,
     projCinderBolt: null,
     projEmberWave: null,
     projBossWave: null,
+    projBossXWave: null,
+    fxBossPillar: null,
+    fxLavaFissure: null,
+    fxVolcanoErupt: null,
     fxWardSigil: null,
     fxParryCrescent: null,
     fxSpearThrust: null,
@@ -934,6 +1032,12 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
     cathedralBg: null,
     stonePattern: null,
     stoneCanvas: null,
+    cryptPattern: null,
+    cryptCanvas: null,
+    towerPattern: null,
+    towerCanvas: null,
+    cathedralPattern: null,
+    cathedralCanvas: null,
     props: {},
     sprites: createEmptySpriteBank(),
     ready: false,
@@ -951,21 +1055,66 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
     })
     .catch((err) => console.warn('Failed to load cathedral bg:', err));
 
-  const stonePromise = loadImage(STONE_TEX_SRC)
-    .then((img) => {
-      const sc = document.createElement('canvas');
-      sc.width = 640;
-      sc.height = 360;
-      const sctx = sc.getContext('2d');
-      if (sctx) {
-        sctx.drawImage(img, 0, 0, sc.width, sc.height);
-        assets.stoneCanvas = sc;
-        if (targetCtx) {
-          assets.stonePattern = targetCtx.createPattern(sc, 'repeat');
+  const loadTilePattern = (
+    src: string,
+    tw: number,
+    th: number,
+    onDone: (c: HTMLCanvasElement, pat: CanvasPattern | null) => void,
+    label: string,
+  ) =>
+    loadImage(src)
+      .then((img) => {
+        const sc = document.createElement('canvas');
+        sc.width = tw;
+        sc.height = th;
+        const sctx = sc.getContext('2d');
+        if (sctx) {
+          sctx.drawImage(img, 0, 0, sc.width, sc.height);
+          onDone(sc, targetCtx ? targetCtx.createPattern(sc, 'repeat') : null);
         }
-      }
-    })
-    .catch((err) => console.warn('Failed to load stone texture:', err));
+      })
+      .catch((err) => console.warn(`Failed to load ${label} texture:`, err));
+
+  const stonePromise = loadTilePattern(
+    STONE_TEX_SRC,
+    640,
+    360,
+    (c, p) => {
+      assets.stoneCanvas = c;
+      assets.stonePattern = p;
+    },
+    'stone',
+  );
+  const cryptTexPromise = loadTilePattern(
+    CRYPT_TEX_SRC,
+    480,
+    270,
+    (c, p) => {
+      assets.cryptCanvas = c;
+      assets.cryptPattern = p;
+    },
+    'crypt',
+  );
+  const towerTexPromise = loadTilePattern(
+    TOWER_TEX_SRC,
+    480,
+    270,
+    (c, p) => {
+      assets.towerCanvas = c;
+      assets.towerPattern = p;
+    },
+    'tower',
+  );
+  const cathedralTexPromise = loadTilePattern(
+    CATHEDRAL_TEX_SRC,
+    460,
+    258,
+    (c, p) => {
+      assets.cathedralCanvas = c;
+      assets.cathedralPattern = p;
+    },
+    'cathedral',
+  );
 
   const propEntries = Object.entries(PROP_SOURCES) as [
     PropKey,
@@ -1169,40 +1318,126 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
     })
     .catch((err) => console.warn('Failed knightCombat sheet:', err));
 
-  // 3. Boss: The Cinder Arbiter (explicit caption-free row bands + minComponentArea strips letters!)
-  const bossP = loadImage(SHEET_SRCS.bossArbiter)
+  // 3. Boss Phase 1 Core (clean caption-free 2x4 grid, greatsword ALWAYS held)
+  const bossP1CoreP = loadImage(SHEET_SRCS.bossP1Core)
     .then((img) => {
       const { canvas, mask } = prepareSheet(img);
-      const r0 = sliceRow(canvas, mask, 0.01, 0.312, 6, {
+      const ry = findRowValleys(mask, canvas.width, canvas.height, 2);
+      const r0 = sliceRow(canvas, mask, ry[0] / canvas.height, ry[1] / canvas.height, 4, {
         buildFlash: true,
         minInteriorArea: 36,
-        minComponentArea: 140,
-        xCuts: [0, 0.145, 0.285, 0.445, 0.655, 0.825, 1.0],
+        minComponentArea: 120,
       });
-      const r1 = sliceRow(canvas, mask, 0.354, 0.642, 5, {
+      const r1 = sliceRow(canvas, mask, ry[1] / canvas.height, ry[2] / canvas.height, 4, {
         buildFlash: true,
         minInteriorArea: 36,
-        minComponentArea: 110,
-        xCuts: [0, 0.215, 0.405, 0.675, 0.828, 1.0],
+        minComponentArea: 120,
       });
-      const r2 = sliceRow(canvas, mask, 0.692, 0.958, 6, {
-        buildFlash: true,
-        minInteriorArea: 36,
-        minComponentArea: 110,
-        xCuts: [0, 0.175, 0.382, 0.562, 0.696, 0.848, 1.0],
-      });
-      s.bossIdle = r0.slice(0, 3);
-      s.bossWalk = r0.slice(3, 6);
-      s.bossHeavySlash = r1;
-      if (r2[0]) s.bossDashWindup = [r2[0]];
-      if (r2[1]) s.bossLunge = [r2[1]];
-      if (r2[2]) s.bossUppercut = [r2[2]];
-      if (r2[3]) s.bossStagger = [r2[3]];
-      if (r2[4]) s.bossRoar = [r2[4]];
-      if (r2[5]) s.bossDead = [r2[5]];
-      s.bossRefH = medianHeight(s.bossIdle, 220);
+      s.bossIdle = [r0[0], r0[1]].filter(Boolean);
+      s.bossWalk = [r0[2], r0[3], r1[0]].filter(Boolean);
+      s.bossStagger = r1[1] ? [r1[1]] : [];
+      s.bossRoar = r1[2] ? [r1[2]] : [];
+      s.bossDead = r1[3] ? [r1[3]] : [];
+      s.bossRefH = medianHeight(s.bossIdle, 240);
     })
-    .catch((err) => console.warn('Failed bossArbiter sheet:', err));
+    .catch((err) => console.warn('Failed bossP1Core sheet:', err));
+
+  // 3b. Boss Phase 1 Attacks (clean caption-free 2x4 grid)
+  const bossP1AtkP = loadImage(SHEET_SRCS.bossP1Attacks)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const ry = findRowValleys(mask, canvas.width, canvas.height, 2);
+      const r0 = sliceRow(canvas, mask, ry[0] / canvas.height, ry[1] / canvas.height, 4, {
+        buildFlash: true,
+        minInteriorArea: 36,
+        minComponentArea: 120,
+      });
+      const r1 = sliceRow(canvas, mask, ry[1] / canvas.height, ry[2] / canvas.height, 4, {
+        buildFlash: true,
+        minInteriorArea: 36,
+        minComponentArea: 120,
+      });
+      s.bossHeavySlash = [r0[0], r0[1], r0[2], r1[3]].filter(Boolean);
+      if (r0[0] && r0[1] && r0[2]) {
+        s.bossDelayedSlam = [r0[0], r0[0], r0[0], r0[1], r0[1], r0[2]];
+      }
+      s.bossSpinCombo = [r0[3], r1[0], r1[0], r1[3]].filter(Boolean);
+      s.bossDashWindup = r1[1] ? [r1[1]] : [];
+      s.bossLunge = r1[2] ? [r1[2]] : [];
+      s.bossUppercut = r1[3] ? [r1[3]] : [];
+    })
+    .catch((err) => console.warn('Failed bossP1Attacks sheet:', err));
+
+  // 3c. Boss Phase 2 Dual Flaming Sword Core (clean caption-free 2x4 grid)
+  const bossP2CoreP = loadImage(SHEET_SRCS.bossP2Core)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const ry = findRowValleys(mask, canvas.width, canvas.height, 2);
+      const r0 = sliceRow(canvas, mask, ry[0] / canvas.height, ry[1] / canvas.height, 4, {
+        buildFlash: true,
+        minInteriorArea: 36,
+        minComponentArea: 120,
+      });
+      const r1 = sliceRow(canvas, mask, ry[1] / canvas.height, ry[2] / canvas.height, 4, {
+        buildFlash: true,
+        minInteriorArea: 36,
+        minComponentArea: 120,
+      });
+      s.bossP2Idle = [r0[0], r0[1]].filter(Boolean);
+      s.bossP2Walk = [r0[2], r0[3], r1[0]].filter(Boolean);
+      s.bossP2Roar = r1[1] ? [r1[1]] : [];
+      s.bossP2Stagger = r1[2] ? [r1[2]] : [];
+      s.bossP2Dead = r1[3] ? [r1[3]] : [];
+      s.bossP2RefH = medianHeight(s.bossP2Idle, 240);
+    })
+    .catch((err) => console.warn('Failed bossP2Core sheet:', err));
+
+  // 3d. Boss Phase 2 Dual Flaming Sword Attacks (clean caption-free 2x4 grid)
+  const bossP2AtkP = loadImage(SHEET_SRCS.bossP2Attacks)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const ry = findRowValleys(mask, canvas.width, canvas.height, 2);
+      const r0 = sliceRow(canvas, mask, ry[0] / canvas.height, ry[1] / canvas.height, 4, {
+        buildFlash: true,
+        minInteriorArea: 36,
+        minComponentArea: 120,
+      });
+      const r1 = sliceRow(canvas, mask, ry[1] / canvas.height, ry[2] / canvas.height, 4, {
+        buildFlash: true,
+        minInteriorArea: 36,
+        minComponentArea: 120,
+      });
+      s.bossP2CrossWindup = r0[0] ? [r0[0]] : [];
+      s.bossP2CrossSlash = r0[1] ? [r0[1]] : [];
+      s.bossP2WhirlWindup = r0[2] ? [r0[2]] : [];
+      s.bossP2WhirlDash = r0[3] ? [r0[3]] : [];
+      s.bossP2JumpLaunch = r1[0] ? [r1[0]] : [];
+      s.bossP2JumpDive = r1[1] ? [r1[1]] : [];
+      s.bossP2JumpImpact = r1[2] ? [r1[2]] : [];
+      s.bossP2Recover = r1[3] ? [r1[3]] : [];
+    })
+    .catch((err) => console.warn('Failed bossP2Attacks sheet:', err));
+
+  // 3e. Boss Projectiles & Transformation FX (1x4 clean horizontal sheet)
+  const bossP2FxP = loadImage(SHEET_SRCS.bossP2Fx)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const rBottom = sliceRow(canvas, mask, 0.02, 0.98, 4, {
+        anchorMode: 'bottom',
+        minInteriorArea: 0,
+        minComponentArea: 24,
+      });
+      const rCenter = sliceRow(canvas, mask, 0.02, 0.98, 4, {
+        anchorMode: 'center',
+        minInteriorArea: 0,
+        minComponentArea: 24,
+      });
+      s.projBossWave = rBottom[0] ?? null;
+      s.projBossXWave = rCenter[1] ?? null;
+      s.fxBossPillar = rBottom[2] ?? null;
+      s.fxLavaFissure = rBottom[3] ?? null;
+    })
+    .catch((err) => console.warn('Failed bossP2Fx sheet:', err));
 
   // 4. Humanoid Enemies (Hollowed Footman + Ashlit Crossbowman)
   const enemiesP = loadImage(SHEET_SRCS.enemiesHumanoid)
@@ -1410,7 +1645,7 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
     })
     .catch((err) => console.warn('Failed labyrinthGates:', err));
 
-  // New illustrated Projectiles & Magic Spells (bolt, cinder_bolt, ember_wave, boss_wave)
+  // Fallback/legacy molten wave sprite (slot 3 = roaring boss lava wave!)
   const projectilesMagicP = loadImage(NEW_PROP_SRCS.projectilesMagic)
     .then((img) => {
       const { canvas, mask } = prepareSheet(img);
@@ -1419,12 +1654,225 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
         minInteriorArea: 0,
         minComponentArea: 14,
       });
-      s.projBolt = r[0] ?? null;
-      s.projCinderBolt = r[1] ?? null;
-      s.projEmberWave = r[2] ?? null;
-      s.projBossWave = r[3] ?? null;
+      if (!s.projBolt) s.projBolt = r[0] ?? null;
+      if (!s.projCinderBolt) s.projCinderBolt = r[1] ?? null;
+      if (!s.projEmberWave) s.projEmberWave = r[2] ?? null;
     })
     .catch((err) => console.warn('Failed projectilesMagic:', err));
+
+  // New strictly horizontal right-facing size-matched Projectile Sheet v2
+  const projectilesV2P = loadImage(NEW_PROP_SRCS.projectilesV2)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const cw = canvas.width;
+      const ch = canvas.height;
+      // Top row (y: 0.03..0.32): 3 distinct crossbow bolts pointing straight right!
+      const topRow = sliceRow(canvas, mask, 0.03, 0.32, 3, {
+        anchorMode: 'center',
+        minInteriorArea: 0,
+        minComponentArea: 6,
+        xCuts: [0, 0.34, 0.66, 1.0],
+      });
+      if (topRow[0]) {
+        s.projBoltIron = topRow[0];
+        s.projBolt = topRow[0];
+      }
+      if (topRow[1]) s.projBoltVolley = topRow[1];
+      if (topRow[2]) s.projBoltRetreat = topRow[2];
+
+      // Bottom-left middle lance (y: 0.35..0.64, x: 0..0.34) — sleek horizontal Cinder Bolt!
+      const cinderFrame = makeFrameFromRect(canvas, 0, ch * 0.35, cw * 0.34, ch * 0.29, {
+        anchorMode: 'center',
+        minInteriorArea: 0,
+        minComponentArea: 6,
+      });
+      if (cinderFrame) s.projCinderBolt = cinderFrame;
+
+      // Bottom-center rolling flame crest (y: 0.50..0.96, x: 0.34..0.67) — Ember Wave!
+      const emberFrame = makeFrameFromRect(canvas, cw * 0.34, ch * 0.5, cw * 0.33, ch * 0.46, {
+        anchorMode: 'bottom',
+        minInteriorArea: 0,
+        minComponentArea: 10,
+      });
+      if (emberFrame) s.projEmberWave = emberFrame;
+
+      // Bottom-right volcanic eruption (y: 0.34..0.96, x: 0.66..1.0) — boss slam crater burst!
+      const eruptFrame = makeFrameFromRect(canvas, cw * 0.66, ch * 0.34, cw * 0.34, ch * 0.62, {
+        anchorMode: 'bottom',
+        minInteriorArea: 0,
+        minComponentArea: 14,
+      });
+      if (eruptFrame) s.fxVolcanoErupt = eruptFrame;
+    })
+    .catch((err) => console.warn('Failed projectilesV2:', err));
+
+  // New volumetric Platform Trim Kit (coping block, corbel bracket, iron grate/timber deck, square stone plinth)
+  const trimKitPromise = loadImage(NEW_PROP_SRCS.platformTrimKit)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const cuts = findValleyCuts(mask, canvas.width, 0, canvas.height - 1, 4);
+      const keys: PropKey[] = ['trimCoping', 'trimCorbel', 'trimGrate', 'trimPlinth'];
+      keys.forEach((key, idx) => {
+        const x0 = cuts[idx];
+        const w = Math.max(1, cuts[idx + 1] - x0);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = canvas.height;
+        const cctx = c.getContext('2d', { willReadFrequently: true });
+        if (!cctx) return;
+        cctx.drawImage(canvas, x0, 0, w, canvas.height, 0, 0, w, canvas.height);
+        matteWhiteBackground(cctx, w, canvas.height, key === 'trimGrate' ? 18 : 28);
+        pruneComponents(cctx, w, canvas.height, { onlyLargest: true });
+        const cropped = tightCropCanvas(c, 2);
+        assets.props[key] = { canvas: cropped, width: cropped.width, height: cropped.height };
+      });
+    })
+    .catch((err) => console.warn('Failed platformTrimKit:', err));
+
+  // New Architectural Storytelling Details (wall sconce, altar plinth, bronze hanging bell, buttress pilaster)
+  const archDetailsPromise = loadImage(NEW_PROP_SRCS.archDetails)
+    .then((img) => {
+      const { canvas, mask } = prepareSheet(img);
+      const cuts = findValleyCuts(mask, canvas.width, 0, canvas.height - 1, 4);
+      const keys: PropKey[] = ['wallSconce', 'altarPlinth', 'bronzeBell', 'buttressPilaster'];
+      keys.forEach((key, idx) => {
+        const x0 = cuts[idx];
+        const w = Math.max(1, cuts[idx + 1] - x0);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = canvas.height;
+        const cctx = c.getContext('2d', { willReadFrequently: true });
+        if (!cctx) return;
+        cctx.drawImage(canvas, x0, 0, w, canvas.height, 0, 0, w, canvas.height);
+        matteWhiteBackground(cctx, w, canvas.height, key === 'bronzeBell' ? 18 : 24);
+        pruneComponents(cctx, w, canvas.height, { minArea: 45 });
+        const cropped = tightCropCanvas(c, 2);
+        assets.props[key] = { canvas: cropped, width: cropped.width, height: cropped.height };
+      });
+    })
+    .catch((err) => console.warn('Failed archDetails:', err));
+
+  // Helper to slice a 2x2 grid of wide orthographic architectural strips cleanly
+  const loadGrid2x2 = (
+    src: string,
+    keys: [PropKey, PropKey, PropKey, PropKey],
+    minInterior: number,
+    minArea: number,
+    label: string,
+  ) =>
+    loadImage(src)
+      .then((img) => {
+        const { canvas, mask } = prepareSheet(img);
+        const ry = findRowValleys(mask, canvas.width, canvas.height, 2);
+        const rows: [PropKey, PropKey][] = [
+          [keys[0], keys[1]],
+          [keys[2], keys[3]],
+        ];
+        rows.forEach((pair, rIdx) => {
+          const y0 = ry[rIdx];
+          const y1 = ry[rIdx + 1];
+          const rh = Math.max(1, y1 - y0);
+          const xs = findValleyCuts(mask, canvas.width, y0, Math.min(canvas.height - 1, y1), 2);
+          pair.forEach((key, cIdx) => {
+            const x0 = xs[cIdx];
+            const w = Math.max(1, xs[cIdx + 1] - x0);
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = rh;
+            const cctx = c.getContext('2d', { willReadFrequently: true });
+            if (!cctx) return;
+            cctx.drawImage(canvas, x0, y0, w, rh, 0, 0, w, rh);
+            matteWhiteBackground(cctx, w, rh, minInterior);
+            pruneComponents(cctx, w, rh, { minArea });
+            const cropped = tightCropCanvas(c, 1);
+            assets.props[key] = { canvas: cropped, width: cropped.width, height: cropped.height };
+          });
+        });
+      })
+      .catch((err) => console.warn(`Failed ${label}:`, err));
+
+  // Helper to slice a 1x4 row preserving detached details (bones, pebbles, urns, shields)
+  const loadRow4 = (
+    src: string,
+    keys: [PropKey, PropKey, PropKey, PropKey],
+    minInterior: number,
+    minArea: number,
+    label: string,
+  ) =>
+    loadImage(src)
+      .then((img) => {
+        const { canvas, mask } = prepareSheet(img);
+        const cuts = findValleyCuts(mask, canvas.width, 0, canvas.height - 1, 4);
+        keys.forEach((key, idx) => {
+          const x0 = cuts[idx];
+          const w = Math.max(1, cuts[idx + 1] - x0);
+          const c = document.createElement('canvas');
+          c.width = w;
+          c.height = canvas.height;
+          const cctx = c.getContext('2d', { willReadFrequently: true });
+          if (!cctx) return;
+          cctx.drawImage(canvas, x0, 0, w, canvas.height, 0, 0, w, canvas.height);
+          matteWhiteBackground(cctx, w, canvas.height, minInterior);
+          pruneComponents(cctx, w, canvas.height, { minArea });
+          const cropped = tightCropCanvas(c, 2);
+          assets.props[key] = { canvas: cropped, width: cropped.width, height: cropped.height };
+        });
+      })
+      .catch((err) => console.warn(`Failed ${label}:`, err));
+
+  // 4 strictly flat side-on floor slab strips (replaces repeating 3/4 coping cube!)
+  const deckSlabsPromise = loadGrid2x2(
+    NEW_PROP_SRCS.deckSlabs,
+    ['slabIntact', 'slabCracked', 'slabMossy', 'slabMarble'],
+    18,
+    18,
+    'deckSlabs',
+  );
+
+  // 4 strictly flat side-on parapet & railing sections (intact, broken, breached, iron fence)
+  const parapetsV2Promise = loadGrid2x2(
+    NEW_PROP_SRCS.parapetsV2,
+    ['parapetIntact', 'parapetBroken', 'parapetBreach', 'parapetIron'],
+    22,
+    18,
+    'parapetsV2',
+  );
+
+  // 4 gothic stone statues & grave markers
+  const statuesGravesPromise = loadRow4(
+    NEW_PROP_SRCS.statuesGraves,
+    ['statueWeeping', 'statueKnight', 'graveStone', 'memorialStele'],
+    24,
+    24,
+    'statuesGraves',
+  );
+
+  // 4 fallen knight weapons & clan banners
+  const fallenBannersPromise = loadRow4(
+    NEW_PROP_SRCS.fallenBanners,
+    ['fallenGreatsword', 'fallenHalberd', 'bannerCrimson', 'bannerBlue'],
+    24,
+    20,
+    'fallenBanners',
+  );
+
+  // 4 barrels, crates, funerary urns & bone/armor piles
+  const clutterCryptPromise = loadRow4(
+    NEW_PROP_SRCS.clutterCrypt,
+    ['propBarrels', 'propCrates', 'propUrns', 'propBones'],
+    22,
+    16,
+    'clutterCrypt',
+  );
+
+  // 4 rubble shards, fallen column drum, hanging & wall-hugging crypt roots
+  const rubbleRootsPromise = loadRow4(
+    NEW_PROP_SRCS.rubbleRoots,
+    ['rubbleShards', 'rubbleColumn', 'rootsHanging', 'rootsCorner'],
+    20,
+    14,
+    'rubbleRoots',
+  );
 
   // New illustrated Weapon & Combat FX (ward sigil, parry crescent, spear thrust, ground shockwave crest)
   const weaponFxP = loadImage(NEW_PROP_SRCS.weaponFxIcons)
@@ -1441,36 +1889,6 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
       s.fxShockwaveCrest = r[3] ?? null;
     })
     .catch((err) => console.warn('Failed weaponFxIcons:', err));
-
-  // Matching Extra Boss Frames (ram-horned caped Arbiter — skips middle captioned mini row!)
-  const bossExtraP = loadImage(SHEET_SRCS.bossExtra)
-    .then((img) => {
-      const { canvas, mask } = prepareSheet(img);
-      // Row 0: 5-frame Delayed Feint Slam (raise, trembling hold, fake dip twitch, vertical cleave, stone slam)
-      const r0 = sliceRow(canvas, mask, 0.005, 0.398, 5, {
-        buildFlash: true,
-        minInteriorArea: 32,
-        minComponentArea: 120,
-        xCuts: [0, 0.218, 0.382, 0.548, 0.772, 1.0],
-      });
-      // Row 2: 5-frame Spin Combo & Roar (strictly above "Spinning Combo & Roar" caption at ~0.96!)
-      const r2 = sliceRow(canvas, mask, 0.675, 0.958, 5, {
-        buildFlash: true,
-        minInteriorArea: 32,
-        minComponentArea: 120,
-        xCuts: [0, 0.185, 0.405, 0.625, 0.818, 1.0],
-      });
-      if (r0.length >= 5) {
-        // Map into 6 slots cleanly: [windup0, raise, hold, fakeDip, cleave, impact]
-        s.bossDelayedSlam = [r0[0], r0[0], r0[1], r0[2], r0[3], r0[4]];
-      }
-      if (r2.length >= 4) {
-        s.bossSpinCombo = r2.slice(0, 4);
-      }
-      if (r2[3]) s.bossIdle = [...s.bossIdle, r2[3]];
-      if (r2[4]) s.bossRoar = [...s.bossRoar, r2[4]];
-    })
-    .catch((err) => console.warn('Failed bossExtra sheet:', err));
 
   // Extra Footman Frames (3 rows x 6 cols: smooth 6-frame march, cleave/sweep/guard, violent hurt/stagger)
   const footmanExtraP = loadImage(SHEET_SRCS.footmanExtra)
@@ -1558,6 +1976,9 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
     bgPromise,
     cathedralBgPromise,
     stonePromise,
+    cryptTexPromise,
+    towerTexPromise,
+    cathedralTexPromise,
     ...propPromises,
     fogPortalPromise,
     shortcutPromise,
@@ -1565,12 +1986,24 @@ export async function loadGameAssets(targetCtx?: CanvasRenderingContext2D): Prom
     lampBrazierPromise,
     archKitPromise,
     ruinsPromise,
+    trimKitPromise,
+    archDetailsPromise,
+    deckSlabsPromise,
+    parapetsV2Promise,
+    statuesGravesPromise,
+    fallenBannersPromise,
+    clutterCryptPromise,
+    rubbleRootsPromise,
     projectilesMagicP,
+    projectilesV2P,
     weaponFxP,
     knightMotionP,
     knightCombatP,
-    bossP,
-    bossExtraP,
+    bossP1CoreP,
+    bossP1AtkP,
+    bossP2CoreP,
+    bossP2AtkP,
+    bossP2FxP,
     enemiesP,
     footmanExtraP,
     xbowExtraP,

@@ -16,10 +16,29 @@ export interface DrawFrameOpts {
   rotation?: number;
   flash?: boolean;
   shadowW?: number;
+  shadowY?: number;
+  shadowAlpha?: number;
   glowColor?: string;
   glowBlur?: number;
+  filter?: string;
   /** Uniform pixel scale multiplier derived from character's idle reference height */
   unitScale: number;
+}
+
+function computeFloorShadow(
+  baseW: number,
+  y: number,
+  groundY?: number | null,
+): { shadowW: number; shadowY: number; shadowAlpha: number } {
+  if (groundY === null) return { shadowW: 0, shadowY: y, shadowAlpha: 0 };
+  const targetY = groundY !== undefined ? groundY : y;
+  const dist = Math.max(0, targetY - y);
+  const scale = Math.max(0.28, 1 - dist / 260);
+  return {
+    shadowW: baseW * scale,
+    shadowY: targetY,
+    shadowAlpha: Math.max(0.12, 0.5 * scale),
+  };
 }
 
 export function drawSpriteFrame(
@@ -33,9 +52,9 @@ export function drawSpriteFrame(
 
   if (opts.shadowW && opts.shadowW > 0) {
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+    ctx.fillStyle = `rgba(0, 0, 0, ${(opts.shadowAlpha ?? 0.48).toFixed(2)})`;
     ctx.beginPath();
-    ctx.ellipse(x, y + 2, opts.shadowW, opts.shadowW * 0.18, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, (opts.shadowY ?? y) + 2, opts.shadowW, opts.shadowW * 0.18, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -51,6 +70,7 @@ export function drawSpriteFrame(
   ctx.scale(sx, sy);
 
   if (opts.alpha !== undefined) ctx.globalAlpha = Math.max(0, Math.min(1, opts.alpha));
+  if (opts.filter) ctx.filter = opts.filter;
   if (opts.glowColor && opts.glowBlur) {
     ctx.shadowColor = opts.glowColor;
     ctx.shadowBlur = opts.glowBlur;
@@ -65,6 +85,7 @@ export function drawSpriteFrame(
     ctx.drawImage(frame.flashCanvas, drawX, drawY, dw, dh);
   }
 
+  if (opts.filter) ctx.filter = 'none';
   ctx.restore();
 }
 
@@ -115,6 +136,7 @@ export interface PlayerAnimState {
   invulnBlink: boolean;
   scaleY: number;
   rimLight: number;
+  groundY?: number | null;
 }
 
 export function drawPlayerSprite(
@@ -195,6 +217,7 @@ export function drawPlayerSprite(
   }
 
   const squashX = p.scaleY < 1 ? 1 + (1 - p.scaleY) * 0.36 : 1;
+  const sh = computeFloorShadow(31, p.y, p.groundY);
   drawSpriteFrame(ctx, frame, p.x, p.y, {
     facing: p.facing,
     unitScale,
@@ -202,7 +225,9 @@ export function drawPlayerSprite(
     scaleY: p.scaleY,
     alpha: p.invulnBlink ? 0.52 : 1,
     flash: p.hurt,
-    shadowW: p.grounded ? 31 : 18,
+    shadowW: sh.shadowW,
+    shadowY: sh.shadowY,
+    shadowAlpha: sh.shadowAlpha,
     glowColor,
     glowBlur,
   });
@@ -221,6 +246,10 @@ export interface BossAnimState {
   feintStage?: 0 | 1 | 2;
   phase: 1 | 2;
   flash: boolean;
+  groundY?: number | null;
+  transitionStage?: 'kneel' | 'ignite' | 'roar' | 'settle';
+  deathStage?: 'kneel' | 'extinguish' | 'collapse';
+  deathProgress?: number;
 }
 
 export function drawBossSprite(
@@ -228,101 +257,188 @@ export function drawBossSprite(
   sprites: SpriteBank,
   b: BossAnimState,
 ): void {
-  const desiredIdleH = 194;
-  const unitScale = desiredIdleH / Math.max(50, sprites.bossRefH);
+  const isP2 = b.phase === 2 && sprites.bossP2Idle.length > 0;
+  const desiredIdleH = isP2 ? 206 : 196;
+  const refH = isP2 ? sprites.bossP2RefH : sprites.bossRefH;
+  const unitScale = desiredIdleH / Math.max(50, refH);
   let frame: SpriteFrame | undefined;
-  let glowColor = b.phase === 2 ? 'rgba(249, 115, 22, 0.68)' : 'rgba(234, 88, 12, 0.34)';
-  let glowBlur = b.phase === 2 ? 18 : 10;
+  let glowColor: string | undefined = isP2 ? 'rgba(249, 115, 22, 0.72)' : 'rgba(234, 88, 12, 0.34)';
+  let glowBlur = isP2 ? 20 : 10;
+  let filter: string | undefined;
   let offsetX = 0;
 
-  if (b.state === 'DEAD') {
-    frame = sprites.bossDead[0] ?? sprites.bossStagger[0];
+  if (b.deathStage === 'kneel') {
+    const p = Math.max(0, Math.min(1, b.deathProgress ?? 0));
+    frame = isP2 ? sprites.bossP2Stagger[0] ?? sprites.bossP2Idle[0] : sprites.bossStagger[0] ?? sprites.bossIdle[0];
+    glowColor = `rgba(249, 115, 22, ${(0.62 - p * 0.32).toFixed(2)})`;
+    glowBlur = Math.round(18 - p * 8);
+    filter = `grayscale(${(p * 0.22).toFixed(2)}) brightness(${(1 - p * 0.1).toFixed(2)})`;
+  } else if (b.deathStage === 'extinguish') {
+    const p = Math.max(0, Math.min(1, b.deathProgress ?? 0));
+    frame = isP2 ? sprites.bossP2Stagger[0] ?? sprites.bossP2Idle[0] : sprites.bossStagger[0] ?? sprites.bossIdle[0];
+    glowBlur = Math.max(0, Math.round(10 * (1 - p)));
+    glowColor = p < 0.75 ? `rgba(234, 88, 12, ${(0.3 * (1 - p)).toFixed(2)})` : undefined;
+    filter = `grayscale(${(0.22 + p * 0.66).toFixed(2)}) brightness(${(0.9 - p * 0.28).toFixed(2)}) contrast(${(1 - p * 0.06).toFixed(2)})`;
+  } else if (b.deathStage === 'collapse') {
+    frame = isP2
+      ? sprites.bossP2Dead[0] ?? sprites.bossP2Stagger[0]
+      : sprites.bossDead[0] ?? sprites.bossStagger[0];
+    glowColor = undefined;
+    glowBlur = 0;
+    filter = 'grayscale(0.88) brightness(0.60) contrast(0.94)';
+  } else if (b.transitionStage === 'kneel') {
+    frame = sprites.bossRoar[0] ?? sprites.bossStagger[0] ?? sprites.bossIdle[0];
+    offsetX = Math.sin(b.time * 42) * 1.8;
+    glowColor = '#f97316';
+    glowBlur = 22;
+  } else if (b.transitionStage === 'ignite') {
+    frame = isP2 ? sprites.bossP2Roar[0] ?? sprites.bossP2Idle[0] : sprites.bossRoar[0];
+    offsetX = Math.sin(b.time * 50) * 2.4;
+    glowColor = '#fef08a';
+    glowBlur = 32;
+  } else if (b.transitionStage === 'roar' || b.transitionStage === 'settle') {
+    frame = isP2 ? sprites.bossP2Roar[0] ?? sprites.bossP2Idle[0] : sprites.bossRoar[0];
+    glowColor = '#fbbf24';
+    glowBlur = 28;
+  } else if (b.state === 'DEAD') {
+    frame = isP2
+      ? sprites.bossP2Dead[0] ?? sprites.bossP2Stagger[0]
+      : sprites.bossDead[0] ?? sprites.bossStagger[0];
+    glowColor = undefined;
+    glowBlur = 0;
+    filter = 'grayscale(0.88) brightness(0.60) contrast(0.94)';
   } else if (b.state === 'STAGGERED') {
-    frame = sprites.bossStagger[0] ?? sprites.bossIdle[0];
+    frame = isP2
+      ? sprites.bossP2Stagger[0] ?? sprites.bossP2Idle[0]
+      : sprites.bossStagger[0] ?? sprites.bossIdle[0];
     glowColor = '#fbbf24';
     glowBlur = 16;
-  } else if (b.state === 'WINDUP') {
-    const dur = Math.max(0.2, b.windupDuration ?? 0.8);
-    const prog = Math.max(0, Math.min(1, 1 - b.stateTimer / dur));
-    if (b.attackKind === 'delayed_slam' && sprites.bossDelayedSlam.length >= 6) {
-      // Feint/Delayed slam: lift -> LONG trembling hold overhead -> fake dip twitch!
-      if (b.feintStage === 2) {
-        frame = sprites.bossDelayedSlam[3]; // subtle fake dip right before snap drop!
-        offsetX = Math.sin(b.time * 48) * 2.5;
+  } else if (isP2) {
+    // Phase 2: Dual Flaming Sword Arbiter animations
+    if (b.state === 'WINDUP') {
+      if (b.attackKind === 'cross_slash') {
+        frame = sprites.bossP2CrossWindup[0] ?? sprites.bossP2Idle[0];
+        offsetX = -b.facing * 4 + Math.sin(b.time * 38) * 1.5;
         glowColor = '#fef08a';
-        glowBlur = 22;
-      } else if (prog > 0.3) {
-        frame = sprites.bossDelayedSlam[2]; // trembling high overhead hold
-        offsetX = Math.sin(b.time * 32) * 1.4;
+        glowBlur = 26;
+      } else if (b.attackKind === 'whirlwind_dash') {
+        frame = sprites.bossP2WhirlWindup[0] ?? sprites.bossP2Idle[0];
+        offsetX = -b.facing * 5;
+        glowColor = '#fb923c';
+        glowBlur = 24;
+      } else if (b.attackKind === 'double_jump_slam' || b.attackKind === 'jump_slam') {
+        frame = sprites.bossP2JumpLaunch[0] ?? sprites.bossP2CrossWindup[0];
+        glowColor = '#fb923c';
+        glowBlur = 24;
+      } else if (b.attackKind === 'ember_burst') {
+        frame = sprites.bossP2Roar[0] ?? sprites.bossP2Idle[0];
+        glowColor = '#fef08a';
+        glowBlur = 30;
       } else {
-        frame = sprites.bossDelayedSlam[1];
+        frame = sprites.bossP2CrossWindup[0] ?? sprites.bossP2Idle[0];
       }
-    } else if (b.attackKind === 'feint_lunge' && sprites.bossSpinCombo.length >= 4) {
-      frame = b.feintStage === 1 ? sprites.bossSpinCombo[0] : sprites.bossDashWindup[0] ?? sprites.bossSpinCombo[0];
-      if (b.feintStage === 1) offsetX = -b.facing * 4;
-    } else if (b.attackKind === 'spin_combo' && sprites.bossSpinCombo.length >= 4) {
-      frame = sprites.bossSpinCombo[0];
-    } else if (b.attackKind === 'jump_slam') {
-      frame = sprites.bossDashWindup[0] ?? sprites.bossHeavySlash[0];
-    } else if (b.attackKind === 'ember_burst') {
-      frame = sprites.bossRoar[Math.floor(b.time * 5) % Math.max(1, sprites.bossRoar.length)] ?? sprites.bossIdle[0];
-      glowColor = '#f97316';
-      glowBlur = 24;
-    } else if (b.attackKind === 'heavy_slash') {
-      frame = prog < 0.48 ? sprites.bossHeavySlash[0] : sprites.bossHeavySlash[1];
+    } else if (b.state === 'ATTACK') {
+      if (b.attackKind === 'cross_slash') {
+        frame = sprites.bossP2CrossSlash[0] ?? sprites.bossP2CrossWindup[0];
+        glowColor = '#fef08a';
+        glowBlur = 28;
+      } else if (b.attackKind === 'whirlwind_dash') {
+        frame = sprites.bossP2WhirlDash[0] ?? sprites.bossP2CrossSlash[0];
+        glowColor = '#f97316';
+        glowBlur = 28;
+      } else if (b.attackKind === 'double_jump_slam' || b.attackKind === 'jump_slam') {
+        frame =
+          b.stateTimer > 0.28
+            ? sprites.bossP2JumpDive[0] ?? sprites.bossP2JumpLaunch[0]
+            : sprites.bossP2JumpImpact[0] ?? sprites.bossP2CrossSlash[0];
+        glowColor = '#fb923c';
+        glowBlur = 28;
+      } else if (b.attackKind === 'ember_burst') {
+        frame = sprites.bossP2Roar[0] ?? sprites.bossP2Idle[0];
+        glowColor = '#fef08a';
+        glowBlur = 32;
+      } else {
+        frame = sprites.bossP2CrossSlash[0] ?? sprites.bossP2Recover[0];
+        glowColor = '#fb923c';
+        glowBlur = 24;
+      }
+    } else if (b.state === 'RECOVER') {
+      frame = sprites.bossP2Recover[0] ?? sprites.bossP2Idle[0];
+    } else if (Math.abs(b.vx) > 16 && sprites.bossP2Walk.length > 0) {
+      const idx = Math.floor(b.time * 4.8) % sprites.bossP2Walk.length;
+      frame = sprites.bossP2Walk[idx];
     } else {
-      frame = sprites.bossHeavySlash[0] ?? sprites.bossWalk[0];
+      const idx = Math.floor(b.time * 1.6) % sprites.bossP2Idle.length;
+      frame = sprites.bossP2Idle[idx];
     }
-  } else if (b.state === 'ATTACK') {
-    if (b.attackKind === 'delayed_slam' && sprites.bossDelayedSlam.length >= 6) {
-      frame = b.stateTimer > 0.16 ? sprites.bossDelayedSlam[4] : sprites.bossDelayedSlam[5];
-      glowColor = '#fb923c';
-      glowBlur = 24;
-    } else if (b.attackKind === 'feint_lunge' && sprites.bossSpinCombo.length >= 4) {
-      frame = b.stateTimer > 0.16 ? sprites.bossSpinCombo[1] : sprites.bossSpinCombo[2];
-      glowColor = '#fb923c';
-      glowBlur = 20;
-    } else if (b.attackKind === 'spin_combo' && sprites.bossSpinCombo.length >= 4) {
-      frame = b.stateTimer > 0.16 ? sprites.bossSpinCombo[2] : sprites.bossSpinCombo[3];
-      glowColor = '#fdba74';
-      glowBlur = 22;
-    } else if (b.attackKind === 'jump_slam') {
-      frame = b.stateTimer > 0.25 ? sprites.bossLunge[0] : (sprites.bossDelayedSlam[5] ?? sprites.bossHeavySlash[3]);
-      glowColor = '#fb923c';
-      glowBlur = 22;
-    } else if (b.attackKind === 'ember_burst') {
-      frame = sprites.bossRoar[sprites.bossRoar.length - 1] ?? sprites.bossUppercut[0];
-      glowColor = '#fef08a';
-      glowBlur = 24;
-    } else if (b.attackKind === 'sweep_2') {
-      frame = sprites.bossUppercut[0] ?? sprites.bossHeavySlash[2];
-    } else {
-      frame = b.stateTimer > 0.18 ? sprites.bossHeavySlash[2] : sprites.bossHeavySlash[3];
-      glowColor = '#fb923c';
-      glowBlur = 20;
+  } else {
+    // Phase 1: Redrawn single ember greatsword Arbiter
+    if (b.state === 'WINDUP') {
+      const dur = Math.max(0.2, b.windupDuration ?? 0.8);
+      const prog = Math.max(0, Math.min(1, 1 - b.stateTimer / dur));
+      if (b.attackKind === 'delayed_slam') {
+        if (b.feintStage === 2) {
+          frame = sprites.bossHeavySlash[1] ?? sprites.bossHeavySlash[0];
+          offsetX = Math.sin(b.time * 46) * 2.5;
+          glowColor = '#fef08a';
+          glowBlur = 22;
+        } else {
+          frame = sprites.bossHeavySlash[0] ?? sprites.bossIdle[0];
+          if (prog > 0.35) offsetX = Math.sin(b.time * 30) * 1.3;
+        }
+      } else if (b.attackKind === 'feint_lunge' || b.attackKind === 'jump_slam') {
+        frame = sprites.bossDashWindup[0] ?? sprites.bossHeavySlash[0];
+      } else if (b.attackKind === 'spin_combo' || b.attackKind === 'sweep_1' || b.attackKind === 'sweep_2') {
+        frame = sprites.bossSpinCombo[0] ?? sprites.bossHeavySlash[0];
+      } else {
+        frame = sprites.bossHeavySlash[0] ?? sprites.bossIdle[0];
+      }
+    } else if (b.state === 'ATTACK') {
+      if (b.attackKind === 'delayed_slam' || b.attackKind === 'heavy_slash') {
+        frame =
+          b.stateTimer > 0.16
+            ? sprites.bossHeavySlash[1] ?? sprites.bossHeavySlash[0]
+            : sprites.bossHeavySlash[2] ?? sprites.bossHeavySlash[1];
+        glowColor = '#fb923c';
+        glowBlur = 22;
+      } else if (b.attackKind === 'jump_slam') {
+        frame =
+          b.stateTimer > 0.25
+            ? sprites.bossLunge[0] ?? sprites.bossHeavySlash[1]
+            : sprites.bossHeavySlash[2] ?? sprites.bossHeavySlash[1];
+        glowColor = '#fb923c';
+        glowBlur = 22;
+      } else if (b.attackKind === 'sweep_2') {
+        frame = sprites.bossUppercut[0] ?? sprites.bossSpinCombo[1];
+      } else if (b.attackKind === 'spin_combo' || b.attackKind === 'sweep_1' || b.attackKind === 'feint_lunge') {
+        frame = sprites.bossSpinCombo[1] ?? sprites.bossHeavySlash[2];
+        glowColor = '#fb923c';
+        glowBlur = 20;
+      } else {
+        frame = sprites.bossHeavySlash[2] ?? sprites.bossHeavySlash[1];
+      }
+    } else if (b.state === 'RECOVER') {
+      frame = sprites.bossUppercut[0] ?? sprites.bossHeavySlash[2] ?? sprites.bossIdle[0];
+    } else if (Math.abs(b.vx) > 16 && sprites.bossWalk.length > 0) {
+      const idx = Math.floor(b.time * 4.2) % sprites.bossWalk.length;
+      frame = sprites.bossWalk[idx];
+    } else if (sprites.bossIdle.length > 0) {
+      const idx = Math.floor(b.time * 1.4) % sprites.bossIdle.length;
+      frame = sprites.bossIdle[idx];
     }
-  } else if (b.state === 'RECOVER') {
-    if (b.attackKind === 'delayed_slam' && sprites.bossDelayedSlam[5]) {
-      frame = sprites.bossDelayedSlam[5];
-    } else {
-      frame = sprites.bossHeavySlash[4] ?? sprites.bossHeavySlash[3] ?? sprites.bossIdle[0];
-    }
-  } else if (Math.abs(b.vx) > 16 && sprites.bossWalk.length > 0) {
-    // Slow, monumental heavy plate stalk using expanded multi-frame stride cycle
-    const idx = Math.floor(b.time * 4.2) % sprites.bossWalk.length;
-    frame = sprites.bossWalk[idx];
-  } else if (sprites.bossIdle.length > 0) {
-    const idx = Math.floor(b.time * 1.35) % sprites.bossIdle.length;
-    frame = sprites.bossIdle[idx];
   }
 
+  const sh = computeFloorShadow(isP2 ? 66 : 58, b.y, b.groundY);
   drawSpriteFrame(ctx, frame, b.x + offsetX, b.y, {
     facing: b.facing,
     unitScale,
     flash: b.flash,
-    shadowW: 58,
+    shadowW: sh.shadowW,
+    shadowY: sh.shadowY,
+    shadowAlpha: sh.shadowAlpha,
     glowColor,
     glowBlur,
+    filter,
   });
 }
 
@@ -339,6 +455,7 @@ export function drawFootmanSprite(
   attackKind = 'thrust',
   hurtTimer = 0,
   hurtDir: 1 | -1 = -1,
+  groundY?: number | null,
 ): void {
   const desiredIdleH = 104;
   const unitScale = desiredIdleH / Math.max(40, sprites.footmanRefH);
@@ -380,12 +497,15 @@ export function drawFootmanSprite(
     frame = sprites.footmanIdle[Math.floor(animTime * 1.1) % Math.max(1, sprites.footmanIdle.length)];
   }
 
+  const sh = computeFloorShadow(26, y, groundY);
   drawSpriteFrame(ctx, frame, x, y, {
     facing,
     unitScale,
     rotation: rot,
     flash,
-    shadowW: 26,
+    shadowW: sh.shadowW,
+    shadowY: sh.shadowY,
+    shadowAlpha: sh.shadowAlpha,
   });
 }
 
@@ -402,6 +522,7 @@ export function drawCrossbowmanSprite(
   attackKind = 'shoot',
   hurtTimer = 0,
   hurtDir: 1 | -1 = -1,
+  groundY?: number | null,
 ): void {
   const desiredIdleH = 102;
   const unitScale = desiredIdleH / Math.max(40, sprites.xbowRefH);
@@ -443,12 +564,15 @@ export function drawCrossbowmanSprite(
     frame = sprites.xbowIdle[0];
   }
 
+  const sh = computeFloorShadow(25, y, groundY);
   drawSpriteFrame(ctx, frame, x, y, {
     facing,
     unitScale,
     rotation: rot,
     flash,
-    shadowW: 25,
+    shadowW: sh.shadowW,
+    shadowY: sh.shadowY,
+    shadowAlpha: sh.shadowAlpha,
     glowColor,
     glowBlur,
   });
@@ -467,6 +591,7 @@ export function drawHoundSprite(
   attackKind = 'leap',
   hurtTimer = 0,
   hurtDir: 1 | -1 = -1,
+  groundY?: number | null,
 ): void {
   const desiredIdleH = 68;
   const unitScale = desiredIdleH / Math.max(30, sprites.houndRefH);
@@ -501,12 +626,15 @@ export function drawHoundSprite(
     frame = sprites.houndIdle[0];
   }
 
+  const sh = computeFloorShadow(28, y, groundY);
   drawSpriteFrame(ctx, frame, x, y, {
     facing,
     unitScale,
     rotation: rot,
     flash,
-    shadowW: 28,
+    shadowW: sh.shadowW,
+    shadowY: sh.shadowY,
+    shadowAlpha: sh.shadowAlpha,
     glowColor,
     glowBlur,
   });

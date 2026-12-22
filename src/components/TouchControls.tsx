@@ -39,7 +39,7 @@ interface TouchControlsProps {
 function KeyCap({ label, className = '' }: { label: string; className?: string }) {
   return (
     <span
-      className={`pointer-events-none select-none rounded border border-[#c2ac82]/60 bg-[#0c0d13]/92 px-1 py-[1px] font-mono text-[8.5px] font-semibold leading-none tracking-tight text-[#f2e5cb] shadow-[0_2px_6px_rgba(0,0,0,0.85)] ${className}`}
+      className={`hud-keycap pointer-events-none select-none rounded border border-[#c2ac82]/60 bg-[#0c0d13]/92 px-1 py-[1px] font-mono text-[8.5px] font-semibold leading-none tracking-tight text-[#f2e5cb] shadow-[0_2px_6px_rgba(0,0,0,0.85)] ${className}`}
     >
       {label}
     </span>
@@ -110,9 +110,9 @@ export function TouchControls({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between px-4 pb-3.5 sm:px-6 sm:pb-5">
+    <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between px-[var(--ctrl-pad-x)] pb-[var(--ctrl-pad-b)]">
       {/* Left: Illustrated Runic Compass Analog Movement Stick */}
-      <div className="pointer-events-auto flex items-end gap-3">
+      <div className="pointer-events-auto flex items-end gap-2">
         <div
           ref={padRef}
           onPointerDown={(e) => {
@@ -127,7 +127,7 @@ export function TouchControls({
           }}
           onPointerUp={() => resetStick()}
           onPointerCancel={() => resetStick()}
-          className="relative flex h-29 w-29 sm:h-33 sm:w-33 items-center justify-center rounded-full touch-none select-none"
+          className="relative flex h-[var(--ctrl-stick)] w-[var(--ctrl-stick)] items-center justify-center rounded-full touch-none select-none"
           aria-label="Стик движения"
         >
           {icons?.dpad ? (
@@ -135,7 +135,7 @@ export function TouchControls({
               src={icons.dpad}
               alt=""
               draggable={false}
-              className="pointer-events-none h-full w-full object-contain opacity-90 drop-shadow-[0_6px_14px_rgba(0,0,0,0.8)]"
+              className="pointer-events-none h-full w-full object-contain opacity-88 drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]"
             />
           ) : (
             <div className="h-full w-full rounded-full border-2 border-[#a89a82]/45 bg-[#12141a]/62" />
@@ -146,9 +146,9 @@ export function TouchControls({
             style={{
               transform: `translate3d(${knob.x}px, ${knob.y}px, 0)`,
             }}
-            className={`pointer-events-none absolute h-11 w-11 sm:h-12 sm:w-12 rounded-full border-2 transition-shadow duration-100 ${
+            className={`pointer-events-none absolute h-[var(--ctrl-knob)] w-[var(--ctrl-knob)] rounded-full border-2 transition-shadow duration-100 ${
               knob.active
-                ? 'border-amber-300/90 bg-gradient-to-b from-[#3d3932]/95 to-[#18161a]/95 shadow-[0_0_18px_rgba(251,191,36,0.48)]'
+                ? 'border-amber-300/90 bg-gradient-to-b from-[#3d3932]/95 to-[#18161a]/95 shadow-[0_0_16px_rgba(251,191,36,0.48)]'
                 : 'border-[#c2b399]/65 bg-gradient-to-b from-[#2a2b32]/82 to-[#131419]/88 shadow-[0_4px_10px_rgba(0,0,0,0.75)]'
             }`}
           />
@@ -170,19 +170,19 @@ export function TouchControls({
               e.stopPropagation();
               onInteract();
             }}
-            className="gothic-button-amber mb-2 flex items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-xs sm:text-sm font-display tracking-wide shadow-[0_6px_20px_rgba(0,0,0,0.85)] active:scale-95 transition-transform whitespace-nowrap"
+            className="gothic-button-amber mb-1 flex items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 text-[length:var(--ctrl-interact-font)] font-display tracking-wide shadow-[0_6px_18px_rgba(0,0,0,0.85)] active:scale-95 transition-transform whitespace-nowrap"
           >
             {icons?.interact ? (
               <img
                 src={icons.interact}
                 alt=""
                 draggable={false}
-                className="h-10 w-10 object-contain drop-shadow"
+                className="h-[var(--ctrl-interact-icon)] w-[var(--ctrl-interact-icon)] object-contain drop-shadow"
               />
             ) : interactPrompt.kind.startsWith('BONFIRE') ? (
-              <Flame className="ml-2 h-4 w-4 text-amber-200" />
+              <Flame className="ml-1.5 h-3.5 w-3.5 text-amber-200" />
             ) : (
-              <Hand className="ml-2 h-4 w-4 text-amber-200" />
+              <Hand className="ml-1.5 h-3.5 w-3.5 text-amber-200" />
             )}
             <span>{interactPrompt.label}</span>
             {showKeyHints && <KeyCap label="F" className="ml-0.5 border-amber-300/75 text-amber-100" />}
@@ -191,18 +191,18 @@ export function TouchControls({
       </div>
 
       {/* Right: Illustrated Forged-Iron Action Medallions */}
-      <div className="pointer-events-auto relative flex items-end gap-2 sm:gap-3">
+      <div className="pointer-events-auto relative flex items-end gap-[var(--ctrl-gap)]">
         {/* Quick-Slots Column: Spell & Estus */}
-        <div className="mb-1 flex flex-col gap-2">
+        <div className="mb-0.5 flex flex-col gap-[var(--ctrl-gap)]">
           <button
             type="button"
             onPointerDown={(e) => {
               e.stopPropagation();
               onSpell();
             }}
-            className={`relative flex h-13 w-13 items-center justify-center rounded-full transition-all active:scale-90 touch-none ${
+            className={`relative flex h-[var(--ctrl-quick)] w-[var(--ctrl-quick)] items-center justify-center rounded-full transition-all active:scale-90 touch-none ${
               canCast
-                ? 'drop-shadow-[0_0_12px_rgba(56,189,248,0.45)] opacity-95'
+                ? 'drop-shadow-[0_0_10px_rgba(56,189,248,0.45)] opacity-95'
                 : 'opacity-45 grayscale'
             }`}
             aria-label="Применить заклинание"
@@ -211,10 +211,10 @@ export function TouchControls({
             {icons?.spell ? (
               <img src={icons.spell} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <Sparkles className="h-6 w-6 text-sky-200" />
+              <Sparkles className="h-5 w-5 text-sky-200" />
             )}
             {showKeyHints && <KeyCap label="Q" className="absolute -right-0.5 -top-0.5" />}
-            <span className="absolute -bottom-0.5 right-0 rounded border border-sky-400/50 bg-[#0b1320]/95 px-1 text-[9px] font-bold leading-tight text-sky-200 tabular-nums">
+            <span className="absolute -bottom-0.5 right-0 rounded border border-sky-400/50 bg-[#0b1320]/95 px-1 text-[8px] font-bold leading-tight text-sky-200 tabular-nums">
               {spellCost}
             </span>
           </button>
@@ -225,9 +225,9 @@ export function TouchControls({
               e.stopPropagation();
               onEstus();
             }}
-            className={`relative flex h-13 w-13 items-center justify-center rounded-full transition-all active:scale-90 touch-none ${
+            className={`relative flex h-[var(--ctrl-quick)] w-[var(--ctrl-quick)] items-center justify-center rounded-full transition-all active:scale-90 touch-none ${
               estusCount > 0
-                ? 'drop-shadow-[0_0_14px_rgba(245,158,11,0.5)] opacity-95'
+                ? 'drop-shadow-[0_0_12px_rgba(245,158,11,0.5)] opacity-95'
                 : 'opacity-45 grayscale'
             }`}
             aria-label="Выпить флягу Эстуса"
@@ -235,17 +235,17 @@ export function TouchControls({
             {icons?.estus ? (
               <img src={icons.estus} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <FlaskConical className="h-6 w-6 text-amber-300" />
+              <FlaskConical className="h-5 w-5 text-amber-300" />
             )}
             {showKeyHints && <KeyCap label="E" className="absolute -right-0.5 -top-0.5" />}
-            <span className="absolute -bottom-0.5 right-0 rounded border border-amber-400/60 bg-[#1a1207]/95 px-1 text-[10px] font-bold leading-tight text-amber-100 tabular-nums">
+            <span className="absolute -bottom-0.5 right-0 rounded border border-amber-400/60 bg-[#1a1207]/95 px-1 text-[8.5px] font-bold leading-tight text-amber-100 tabular-nums">
               {estusCount}
             </span>
           </button>
         </div>
 
         {/* Main Combat Medallion Arc */}
-        <div className="grid grid-cols-3 grid-rows-2 gap-1.5 sm:gap-2 items-center justify-items-center">
+        <div className="grid grid-cols-3 grid-rows-2 gap-[var(--ctrl-gap)] items-center justify-items-center">
           {/* Heavy Flame Slash */}
           <button
             type="button"
@@ -253,16 +253,16 @@ export function TouchControls({
               e.stopPropagation();
               onHeavy();
             }}
-            className="relative flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+            className="relative flex h-[var(--ctrl-act)] w-[var(--ctrl-act)] flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]"
             aria-label="Тяжёлая атака"
           >
             {icons?.heavy ? (
               <img src={icons.heavy} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <Swords className="h-6 w-6 text-orange-300" />
+              <Swords className="h-5 w-5 text-orange-300" />
             )}
             {showKeyHints && <KeyCap label="U" className="absolute -right-0.5 -top-0.5" />}
-            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1.5 text-[8px] font-bold tracking-wider uppercase text-orange-200 whitespace-nowrap">
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1 text-[length:var(--ctrl-label)] font-bold tracking-wider uppercase text-orange-200 whitespace-nowrap">
               Тяж.
             </span>
           </button>
@@ -274,16 +274,16 @@ export function TouchControls({
               e.stopPropagation();
               onRoll();
             }}
-            className="relative flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+            className="relative flex h-[var(--ctrl-act)] w-[var(--ctrl-act)] flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]"
             aria-label="Перекат"
           >
             {icons?.roll ? (
               <img src={icons.roll} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <Footprints className="h-6 w-6 text-[#ece4d5]" />
+              <Footprints className="h-5 w-5 text-[#ece4d5]" />
             )}
             {showKeyHints && <KeyCap label="Shift" className="absolute -right-1 -top-0.5" />}
-            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1.5 text-[7.5px] font-bold tracking-wide uppercase text-[#ece4d5] whitespace-nowrap">
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1 text-[length:var(--ctrl-label)] font-bold tracking-wide uppercase text-[#ece4d5] whitespace-nowrap">
               Перекат
             </span>
           </button>
@@ -298,16 +298,16 @@ export function TouchControls({
             onPointerUp={onJumpUp}
             onPointerCancel={onJumpUp}
             onPointerLeave={onJumpUp}
-            className="relative flex h-14 w-14 sm:h-15 sm:w-15 flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_4px_12px_rgba(0,0,0,0.8)]"
+            className="relative flex h-[var(--ctrl-act)] w-[var(--ctrl-act)] flex-col items-center justify-center rounded-full transition-transform active:scale-90 touch-none drop-shadow-[0_3px_10px_rgba(0,0,0,0.8)]"
             aria-label="Прыжок"
           >
             {icons?.jump ? (
               <img src={icons.jump} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <ArrowUp className="h-6 w-6 text-[#ece4d5]" />
+              <ArrowUp className="h-5 w-5 text-[#ece4d5]" />
             )}
             {showKeyHints && <KeyCap label="Space" className="absolute -right-1 -top-0.5" />}
-            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1.5 text-[7.5px] font-bold tracking-wide uppercase text-[#ece4d5] whitespace-nowrap">
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/80 px-1 text-[length:var(--ctrl-label)] font-bold tracking-wide uppercase text-[#ece4d5] whitespace-nowrap">
               Прыжок
             </span>
           </button>
@@ -322,24 +322,24 @@ export function TouchControls({
             onPointerUp={onShieldUp}
             onPointerCancel={onShieldUp}
             onPointerLeave={onShieldUp}
-            className={`relative col-start-1 col-end-2 flex h-16 w-16 sm:h-17 sm:w-17 flex-col items-center justify-center rounded-full transition-all active:scale-92 touch-none ${
+            className={`relative col-start-1 col-end-2 flex h-[var(--ctrl-shield)] w-[var(--ctrl-shield)] flex-col items-center justify-center rounded-full transition-all active:scale-92 touch-none ${
               shieldState === 'PARRY'
-                ? 'drop-shadow-[0_0_20px_rgba(125,211,252,0.95)] brightness-125'
+                ? 'drop-shadow-[0_0_18px_rgba(125,211,252,0.95)] brightness-125'
                 : shieldState === 'BLOCK'
-                  ? 'drop-shadow-[0_0_16px_rgba(226,232,240,0.75)] brightness-110'
+                  ? 'drop-shadow-[0_0_14px_rgba(226,232,240,0.75)] brightness-110'
                   : parryReadyHint
-                    ? 'drop-shadow-[0_0_20px_rgba(251,191,36,0.9)] brightness-115'
-                    : 'drop-shadow-[0_5px_14px_rgba(0,0,0,0.85)]'
+                    ? 'drop-shadow-[0_0_18px_rgba(251,191,36,0.9)] brightness-115'
+                    : 'drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]'
             }`}
             aria-label="Парирование или удержание для блока"
           >
             {icons?.shield ? (
               <img src={icons.shield} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <Shield className="h-7 w-7 text-sky-200" />
+              <Shield className="h-6 w-6 text-sky-200" />
             )}
             {showKeyHints && <KeyCap label="C" className="absolute -right-0.5 -top-0.5" />}
-            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/85 px-1.5 text-[8px] font-bold tracking-wide uppercase text-[#f0e6d2] whitespace-nowrap">
+            <span className="pointer-events-none absolute -bottom-1 rounded bg-black/85 px-1 text-[length:var(--ctrl-label)] font-bold tracking-wide uppercase text-[#f0e6d2] whitespace-nowrap">
               {shieldState === 'BLOCK' ? 'Блок' : 'Парир.'}
             </span>
           </button>
@@ -351,21 +351,21 @@ export function TouchControls({
               e.stopPropagation();
               onAttack();
             }}
-            className={`relative col-start-2 col-end-4 flex h-18 w-18 sm:h-20 sm:w-20 items-center justify-center rounded-full transition-all active:scale-92 touch-none ${
+            className={`relative col-start-2 col-end-4 flex h-[var(--ctrl-atk)] w-[var(--ctrl-atk)] items-center justify-center rounded-full transition-all active:scale-92 touch-none ${
               riposteAvailable
-                ? 'drop-shadow-[0_0_28px_rgba(251,146,60,0.98)] brightness-125 scale-105'
-                : 'drop-shadow-[0_6px_18px_rgba(0,0,0,0.88)]'
+                ? 'drop-shadow-[0_0_24px_rgba(251,146,60,0.98)] brightness-125 scale-105'
+                : 'drop-shadow-[0_5px_14px_rgba(0,0,0,0.88)]'
             }`}
             aria-label={riposteAvailable ? 'Критический удар' : 'Атака'}
           >
             {icons?.attack ? (
               <img src={icons.attack} alt="" draggable={false} className="h-full w-full object-contain" />
             ) : (
-              <Sword className="h-8 w-8 text-[#f4ecdc]" />
+              <Sword className="h-7 w-7 text-[#f4ecdc]" />
             )}
             {showKeyHints && <KeyCap label="J" className="absolute right-0 top-0" />}
             <span
-              className={`pointer-events-none absolute -bottom-1 rounded px-2 py-0.5 font-display text-[9px] font-bold tracking-wider uppercase whitespace-nowrap ${
+              className={`pointer-events-none absolute -bottom-1 rounded px-1.5 py-0.5 font-display text-[length:var(--ctrl-label)] font-bold tracking-wider uppercase whitespace-nowrap ${
                 riposteAvailable
                   ? 'bg-red-900/95 text-amber-200 border border-amber-300/80'
                   : 'bg-black/85 text-[#f4ecdc]'

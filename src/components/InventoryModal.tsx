@@ -1,13 +1,24 @@
 import { useState } from 'react';
-import { Cloud, CloudOff, LogIn, LogOut, RotateCcw, Save, Shield, Sword, X } from 'lucide-react';
+import { Cloud, CloudOff, Lock, LogIn, LogOut, RotateCcw, Save, Shield, Sparkles, Sword, X } from 'lucide-react';
 import { getMaxHp, getMaxMana, getMaxStamina, getWeaponDamage } from '../game/engine';
-import { SPELL_DEFS, type PlayerSaveData } from '../game/types';
+import {
+  SPELL_DEFS,
+  TALISMAN_DEFS,
+  WEAPON_DEFS,
+  type GearState,
+  type PlayerSaveData,
+  type TalismanId,
+  type WeaponId,
+} from '../game/types';
 import type { User } from '../lib/firebase';
 
 interface InventoryModalProps {
   save: PlayerSaveData;
+  gear: GearState;
   user: User | null;
   cloudStatus: 'idle' | 'saving' | 'saved' | 'error';
+  onEquipWeapon: (id: WeaponId) => void;
+  onToggleTalisman: (id: TalismanId) => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onManualSave: () => void;
@@ -19,8 +30,11 @@ interface InventoryModalProps {
 
 export function InventoryModal({
   save,
+  gear,
   user,
   cloudStatus,
+  onEquipWeapon,
+  onToggleTalisman,
   onSignIn,
   onSignOut,
   onManualSave,
@@ -31,7 +45,8 @@ export function InventoryModal({
 }: InventoryModalProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const spell = SPELL_DEFS[save.attunedSpell];
-  const atk = getWeaponDamage(save.strength);
+  const weapon = WEAPON_DEFS[gear.equippedWeapon];
+  const atk = Math.round(getWeaponDamage(save.strength) * weapon.dmgMul);
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/72 p-3 backdrop-blur-sm">
@@ -54,27 +69,89 @@ export function InventoryModal({
           {/* Left: Gear & Status Summary */}
           <div className="space-y-3">
             <div className="rounded-lg border border-[#9a8e78]/25 bg-[#12141b]/90 p-3.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <Sword className="h-5 w-5 text-amber-300" />
+                  <Sword className="h-5 w-5 shrink-0 text-amber-300" />
                   <div>
-                    <div className="font-display text-sm text-[#f4ead7]">Пепельный меч</div>
-                    <div className="text-[11px] text-[#a99f90]">
-                      АТК {atk} · Масштаб СИЛ · Неломаемый
+                    <div className="font-display text-sm text-[#f4ead7]">{weapon.name}</div>
+                    <div className="text-[11px] text-[#a99f90] tabular-nums">
+                      АТК {atk} · Оглуш. ×{weapon.poiseMul.toFixed(2)} · Масштаб СИЛ
                     </div>
                   </div>
                 </div>
                 <span className="text-[11px] text-amber-200 font-medium whitespace-nowrap">Надето</span>
               </div>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {(Object.keys(WEAPON_DEFS) as WeaponId[]).map((id) => {
+                  const def = WEAPON_DEFS[id];
+                  const unlocked = gear.unlockedWeapons.includes(id);
+                  const active = gear.equippedWeapon === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      disabled={!unlocked}
+                      onClick={() => onEquipWeapon(id)}
+                      className={`flex items-center gap-1 rounded border px-2 py-1 text-[10px] transition-colors whitespace-nowrap ${
+                        active
+                          ? 'border-amber-400/80 bg-amber-500/20 text-amber-100'
+                          : unlocked
+                            ? 'border-[#9a8e78]/30 bg-[#191b23] text-[#c7beae] hover:border-amber-300/55'
+                            : 'border-[#5c574d]/25 bg-[#14151b] text-[#6d6a64] cursor-not-allowed'
+                      }`}
+                    >
+                      {!unlocked && <Lock className="h-2.5 w-2.5" />}
+                      <span>{def.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
               <div className="mt-3 flex items-center justify-between border-t border-[#9a8e78]/20 pt-3">
                 <div className="flex items-center gap-2.5">
-                  <Shield className="h-5 w-5 text-sky-300" />
+                  <Shield className="h-5 w-5 shrink-0 text-sky-300" />
                   <div>
                     <div className="font-display text-sm text-[#f4ead7]">Пепельный щит</div>
                     <div className="text-[11px] text-[#a99f90]">
                       Тап: Парирование · Удерж.: Блок (85%)
                     </div>
                   </div>
+                </div>
+              </div>
+              <div className="mt-3 border-t border-[#9a8e78]/20 pt-3">
+                <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                  <span className="flex items-center gap-1.5 font-display text-sky-200">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Талисманы
+                  </span>
+                  <span className="text-[#9e9485] tabular-nums">
+                    {gear.equippedTalismans.length} / 2
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(Object.keys(TALISMAN_DEFS) as TalismanId[]).map((id) => {
+                    const def = TALISMAN_DEFS[id];
+                    const unlocked = gear.unlockedTalismans.includes(id);
+                    const active = gear.equippedTalismans.includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => onToggleTalisman(id)}
+                        title={unlocked ? def.summary : def.unlockHint}
+                        className={`flex items-center gap-1 rounded border px-2 py-1 text-left text-[10px] transition-colors ${
+                          active
+                            ? 'border-sky-400/75 bg-sky-500/20 text-sky-100'
+                            : unlocked
+                              ? 'border-[#9a8e78]/30 bg-[#191b23] text-[#c7beae] hover:border-sky-300/55'
+                              : 'border-[#5c574d]/25 bg-[#14151b] text-[#6d6a64] cursor-not-allowed'
+                        }`}
+                      >
+                        {!unlocked && <Lock className="h-2.5 w-2.5 shrink-0" />}
+                        <span className="truncate">{def.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

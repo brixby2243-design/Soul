@@ -125,3 +125,68 @@
     animation: none;
   }
 }
+
+/* Responsive sizing: desktop spaciousness vs compact mobile (both portrait & short landscape phones) */
+:root {
+  --hud-estus: 56px;
+  --hud-estus-badge: 20px;
+  --hud-estus-font: 10px;
+  --hud-hp-w: 224px;
+  --hud-stam-w: 178px;
+  --hud-mana-w: 146px;
+  --hud-soul-icon: 25px;
+  --hud-soul-font: 13px;
+  --hud-util-btn: 44px;
+  --hud-boss-w: 410px;
+  --hud-boss-title: 15px;
+
+  --ctrl-stick: 122px;
+  --ctrl-knob: 46px;
+  --ctrl-quick: 48px;
+  --ctrl-act: 54px;
+  --ctrl-shield: 62px;
+  --ctrl-atk: 74px;
+  --ctrl-gap: 8px;
+  --ctrl-label: 8px;
+  --ctrl-pad-x: 20px;
+  --ctrl-pad-b: 18px;
+  --ctrl-interact-icon: 38px;
+  --ctrl-interact-font: 13px;
+}
+
+@media (max-height: 540px), (max-width: 767px) {
+  :root {
+    --hud-estus: 38px;
+    --hud-estus-badge: 16px;
+    --hud-estus-font: 9px;
+    --hud-hp-w: 136px;
+    --hud-stam-w: 106px;
+    --hud-mana-w: 88px;
+    --hud-soul-icon: 19px;
+    --hud-soul-font: 10.5px;
+    --hud-util-btn: 34px;
+    --hud-boss-w: 235px;
+    --hud-boss-title: 11px;
+
+    --ctrl-stick: 82px;
+    --ctrl-knob: 32px;
+    --ctrl-quick: 36px;
+    --ctrl-act: 39px;
+    --ctrl-shield: 45px;
+    --ctrl-atk: 54px;
+    --ctrl-gap: 5px;
+    --ctrl-label: 7px;
+    --ctrl-pad-x: 10px;
+    --ctrl-pad-b: 8px;
+    --ctrl-interact-icon: 28px;
+    --ctrl-interact-font: 11px;
+  }
+}
+
+/* Hide keyboard keycap hints automatically on touch-primary devices */
+@media (hover: none) and (pointer: coarse) {
+  .hud-keycap {
+    display: none !important;
+  }
+}
+
