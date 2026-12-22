@@ -110,7 +110,7 @@ export function TouchControls({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between px-[var(--ctrl-pad-x)] pb-[var(--ctrl-pad-b)]">
+    <div className="pointer-events-none fixed inset-0 z-20 flex items-end justify-between pl-[max(var(--ctrl-pad-x),env(safe-area-inset-left))] pr-[max(var(--ctrl-pad-x),env(safe-area-inset-right))] pb-[max(var(--ctrl-pad-b),env(safe-area-inset-bottom))]">
       {/* Left: Illustrated Runic Compass Analog Movement Stick */}
       <div className="pointer-events-auto flex items-end gap-2">
         <div
@@ -214,7 +214,7 @@ export function TouchControls({
               <Sparkles className="h-5 w-5 text-sky-200" />
             )}
             {showKeyHints && <KeyCap label="Q" className="absolute -right-0.5 -top-0.5" />}
-            <span className="absolute -bottom-0.5 right-0 rounded border border-sky-400/50 bg-[#0b1320]/95 px-1 text-[8px] font-bold leading-tight text-sky-200 tabular-nums">
+            <span className="absolute -bottom-0.5 right-0 rounded border border-sky-400/50 bg-[#0b1320]/95 px-1 text-[9px] font-bold leading-tight text-sky-200 tabular-nums">
               {spellCost}
             </span>
           </button>
@@ -238,7 +238,7 @@ export function TouchControls({
               <FlaskConical className="h-5 w-5 text-amber-300" />
             )}
             {showKeyHints && <KeyCap label="E" className="absolute -right-0.5 -top-0.5" />}
-            <span className="absolute -bottom-0.5 right-0 rounded border border-amber-400/60 bg-[#1a1207]/95 px-1 text-[8.5px] font-bold leading-tight text-amber-100 tabular-nums">
+            <span className="absolute -bottom-0.5 right-0 rounded border border-amber-400/60 bg-[#1a1207]/95 px-1 text-[9.5px] font-bold leading-tight text-amber-100 tabular-nums">
               {estusCount}
             </span>
           </button>

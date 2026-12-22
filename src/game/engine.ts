@@ -409,8 +409,16 @@ export class AshlitGameEngine {
   }
 
   private computeViewScale(w: number, h: number): number {
-    // Keep proportional vertical world framing even on short 2.16:1 iPhone landscape screens
-    return Math.max(0.54, Math.min(1.38, Math.min(h / 565, w / 920)));
+    // On compact mobile landscape screens (e.g. iPhone ~390px tall), zoom ~35% closer so combat & sprites read large
+    if (h <= 540) {
+      return Math.max(0.88, Math.min(1.38, Math.min((h / 565) * 1.36, w / 720)));
+    }
+    return Math.max(0.72, Math.min(1.38, Math.min(h / 565, w / 920)));
+  }
+
+  private computeVerticalFocusRatio(h: number): number {
+    // Lift the battle lane slightly higher on compact phones so it sits clearly above bottom touch buttons
+    return h <= 540 ? 0.49 : 0.58;
   }
 
   private syncMusicMood(): void {
@@ -1533,7 +1541,8 @@ export class AshlitGameEngine {
         const logicalH = this.viewH / scale;
         const minCamY = -220;
         const maxCamY = Math.max(0, 845 - logicalH);
-        this.camY = Math.max(minCamY, Math.min(maxCamY, (GROUND_Y - 56) - logicalH * 0.58));
+        const ratio = this.computeVerticalFocusRatio(this.viewH);
+        this.camY = Math.max(minCamY, Math.min(maxCamY, (GROUND_Y - 52) - logicalH * ratio));
       }
       this.updateFx(dt);
       return;
@@ -3719,8 +3728,9 @@ export class AshlitGameEngine {
     const scale = this.computeViewScale(this.viewW, this.viewH);
     const logicalW = this.viewW / scale;
     const logicalH = this.viewH / scale;
-    let targetX = this.px - logicalW * 0.42 + this.pFacing * 52;
-    let focusY = this.bossActive ? GROUND_Y - 64 : this.py - 56;
+    const isMobileHeight = this.viewH <= 540;
+    let targetX = this.px - logicalW * (isMobileHeight ? 0.44 : 0.42) + this.pFacing * (isMobileHeight ? 42 : 52);
+    let focusY = this.bossActive ? GROUND_Y - (isMobileHeight ? 54 : 64) : this.py - (isMobileHeight ? 48 : 56);
     if (this.bossTransition) {
       const boss = this.enemies.find((e) => e.id === this.bossTransition?.bossId);
       if (boss) {
@@ -3759,7 +3769,7 @@ export class AshlitGameEngine {
     // Smooth vertical camera tracking from deep Branch A crypt (y=720) up to Branch B Bell-Tower (y=128)
     const minCamY = -220;
     const maxCamY = Math.max(0, 845 - logicalH);
-    const rawTargetY = focusY - logicalH * 0.58;
+    const rawTargetY = focusY - logicalH * this.computeVerticalFocusRatio(this.viewH);
     const targetY = Math.max(minCamY, Math.min(maxCamY, rawTargetY));
     this.camY += (targetY - this.camY) * Math.min(1, dt * (this.gateCutscene || this.bossTransition || this.bossDeath ? 4.0 : 5.8));
   }

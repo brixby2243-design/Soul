@@ -183,18 +183,18 @@
     --hud-boss-w: 235px;
     --hud-boss-title: 11px;
 
-    --ctrl-stick: 82px;
-    --ctrl-knob: 32px;
-    --ctrl-quick: 36px;
-    --ctrl-act: 39px;
-    --ctrl-shield: 45px;
-    --ctrl-atk: 54px;
-    --ctrl-gap: 5px;
-    --ctrl-label: 7px;
-    --ctrl-pad-x: 10px;
-    --ctrl-pad-b: 8px;
-    --ctrl-interact-icon: 28px;
-    --ctrl-interact-font: 11px;
+    --ctrl-stick: 106px;
+    --ctrl-knob: 42px;
+    --ctrl-quick: 46px;
+    --ctrl-act: 50px;
+    --ctrl-shield: 58px;
+    --ctrl-atk: 68px;
+    --ctrl-gap: 7px;
+    --ctrl-label: 8px;
+    --ctrl-pad-x: 12px;
+    --ctrl-pad-b: 10px;
+    --ctrl-interact-icon: 36px;
+    --ctrl-interact-font: 12px;
   }
 }
 
